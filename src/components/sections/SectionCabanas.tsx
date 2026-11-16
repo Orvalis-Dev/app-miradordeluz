@@ -60,10 +60,8 @@ const CabinItem: FC<{ cabana: any; index: number }> = ({ cabana, index }) => {
   const cardY = useTransform(scrollYProgress, [0, 1], [40, -40]);
   const smoothCardY = useSpring(cardY, { stiffness: 100, damping: 30 });
 
-  // Desktop: Zoom out reveal para la imagen (removido a pedido del usuario)
-  const imageOpacity = useTransform(scrollYProgress, [0, 0.2], [0.6, 1]);
-
   const esPar = index % 2 === 0;
+  const reservaHref = `/reserva/${cabana.id}`;
 
   return (
     <div ref={containerRef} id={cabana.slug} className="relative scroll-mt-32">
@@ -73,19 +71,9 @@ const CabinItem: FC<{ cabana: any; index: number }> = ({ cabana, index }) => {
         } gap-0 relative items-center`}
       >
         {/* Imagen de la cabaña */}
-        <motion.div
-          className="relative w-full lg:w-[60%] aspect-[3/2] overflow-hidden rounded-3xl group cursor-pointer"
-          onClick={() => (window.location.href = `/reserva/${cabana.id}`)}
-          initial={{ opacity: 0, y: isMobile ? 30 : 0 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-100px" }}
-          transition={{
-            duration: 0.9,
-            ease: [0.33, 1, 0.68, 1], // Cubic bezier para elegancia
-          }}
-          style={{
-            opacity: !isMobile ? imageOpacity : 1,
-          }}
+        <a
+          href={reservaHref}
+          className="relative block w-full lg:w-[60%] aspect-[3/2] overflow-hidden rounded-3xl"
         >
           <picture className="w-full h-full">
             {cabana.imagenDesktop || cabana.imagenMobile ? (
@@ -107,16 +95,11 @@ const CabinItem: FC<{ cabana: any; index: number }> = ({ cabana, index }) => {
               loading={index === 0 ? "eager" : "lazy"}
               width="800"
               height="533"
-              style={
-                {
-                  viewTransitionName: `cabin-image-${cabana.id}`,
-                } as React.CSSProperties
-              }
             />
           </picture>
           {/* Overlay de sombra suave (gradiente) para profundidad - Estático para evitar parpadeos */}
           <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-60" />
-        </motion.div>
+        </a>
 
         {/* Card blanca superpuesta */}
         <motion.div
@@ -144,7 +127,7 @@ const CabinItem: FC<{ cabana: any; index: number }> = ({ cabana, index }) => {
 
             <h3 className="font-montserrat text-[28px] md:text-[32px] font-bold text-[#1E1E1E] mb-4">
               <a
-                href={`/reserva-${cabana.slug}`}
+                href={reservaHref}
                 className="hover:text-amber-700 transition-colors"
                 style={
                   {
@@ -181,7 +164,7 @@ const CabinItem: FC<{ cabana: any; index: number }> = ({ cabana, index }) => {
 
             <div className="flex justify-center lg:justify-start">
               <a
-                href={`/reserva-${cabana.slug}`}
+                href={reservaHref}
                 className="w-full lg:w-auto inline-flex items-center justify-center gap-3 px-8 py-3.5 bg-amber-700 text-white font-bold rounded-xl uppercase tracking-widest text-xs transition-all duration-300 shadow-lg hover:bg-gradient-to-r hover:from-amber-800 hover:to-orange-800 hover:shadow-2xl hover:shadow-orange-500/40 hover:-translate-y-1 group"
               >
                 Ver disponibilidad
@@ -226,12 +209,6 @@ const SectionCabanas: FC<SectionCabanasProps> = ({
           viewport={{ once: true }}
           transition={{ duration: 0.8, ease: "easeOut" }}
         >
-          <div className="mb-4">
-            <span className="font-montserrat text-[14px] font-semibold text-[#756341] tracking-[0.2em] uppercase">
-              Mirador de Luz
-            </span>
-          </div>
-
           <h2 className="font-montserrat text-[36px] md:text-[48px] lg:text-[56px] font-extrabold text-[#1E1E1E] mb-4 md:mb-6">
             Nuestras Cabañas
           </h2>
