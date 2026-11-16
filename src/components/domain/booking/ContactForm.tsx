@@ -1,3 +1,4 @@
+import { WHATSAPP_URL } from "@constants/whatsapp";
 import React, { useState, useEffect } from "react";
 import { useForm, ValidationError } from "@formspree/react";
 import { Send, Loader2, CheckCircle2, RefreshCcw } from "lucide-react";
@@ -12,7 +13,7 @@ interface ContactFormProps {
 export default function ContactForm({
   instagram = "https://instagram.com/miradordeluz",
   facebook = "https://facebook.com/miradordeluz",
-  whatsapp = "https://wa.me/5493813513513",
+  whatsapp = WHATSAPP_URL,
 }: ContactFormProps) {
   const [state, handleSubmit, reset] = useForm("xzdznolb");
   const [attempts, setAttempts] = useState(0);

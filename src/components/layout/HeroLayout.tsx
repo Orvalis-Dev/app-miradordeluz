@@ -1,3 +1,4 @@
+import { WHATSAPP_URL } from "@constants/whatsapp";
 import { useState, type FC } from "react";
 
 type HeroProps = {
@@ -105,7 +106,7 @@ const HeroMiradorDeLuzLayout: FC<HeroProps> = ({
 
               {/* WhatsApp */}
               <a
-                href="https://wa.me/5493512345678"
+                href={WHATSAPP_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-gray-100 transition-colors"
@@ -216,7 +217,7 @@ const HeroMiradorDeLuzLayout: FC<HeroProps> = ({
                   </svg>
                 </a>
                 <a
-                  href="https://wa.me/5493512345678"
+                  href={WHATSAPP_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-10 h-10 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 transition-colors"

@@ -1,3 +1,4 @@
+import { WHATSAPP_URL } from "@constants/whatsapp";
 import React, { useEffect, useMemo, useState } from "react";
 
 interface PriceRange {
@@ -113,7 +114,7 @@ Saldo: $${montoSaldo.toLocaleString("es-AR")}
     const mensajeEncodificado = generarMensajeWhatsApp();
     if (mensajeEncodificado) {
       window.open(
-        `https://wa.me/5493813513513?text=${mensajeEncodificado}`,
+        `${WHATSAPP_URL}?text=${mensajeEncodificado}`,
         "_blank"
       );
     }

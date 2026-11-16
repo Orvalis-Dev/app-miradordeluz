@@ -1,3 +1,4 @@
+import { WHATSAPP_URL } from "@constants/whatsapp";
 import { useState, useEffect, useRef } from "react";
 import type { FC } from "react";
 import TermsModal from "@components/common/TermsModal";
@@ -362,7 +363,7 @@ const NavbarMiradorDeLuz: FC<NavbarMiradorDeLuzProps> = ({
             {/* Redes Sociales */}
             <div className="flex items-center justify-center md:justify-start gap-4 mb-8">
               <a
-                href="https://wa.me/5493813513513"
+                href={WHATSAPP_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-12 h-12 bg-white/5 text-white hover:text-orange-500 rounded-full flex items-center justify-center border border-white/10 hover:border-orange-500/50 transition-all group"

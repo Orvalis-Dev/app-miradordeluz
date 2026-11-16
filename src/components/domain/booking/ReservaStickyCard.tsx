@@ -1,3 +1,4 @@
+import { WHATSAPP_URL } from "@constants/whatsapp";
 import React from "react";
 import { IconWhatsApp as WhatsAppIcon } from "@components/common/Icons";
 
@@ -14,7 +15,7 @@ const ReservaStickyCard: React.FC<ReservaStickyCardProps> = ({
     const message = encodeURIComponent(
       `¡Hola! Vi la ${cabanaName} en su página web y me gustaría consultar disponibilidad y tarifas. ¿Me podrían dar más información?`
     );
-    window.open(`https://wa.me/5493813513513?text=${message}`, "_blank");
+    window.open(`${WHATSAPP_URL}?text=${message}`, "_blank");
   };
 
   return (

@@ -1,3 +1,4 @@
+import { WHATSAPP_URL } from './whatsapp';
 export const SITE_CONFIG = {
   name: 'Mirador de Luz',
   description: 'Cabañas en Villa Carlos Paz con vista al lago San Roque',
@@ -6,7 +7,7 @@ export const SITE_CONFIG = {
   links: {
     facebook: 'https://facebook.com/miradordeluz',
     instagram: 'https://instagram.com/miradordeluz',
-    whatsapp: 'https://wa.me/5493512345678',
+    whatsapp: WHATSAPP_URL,
   },
   contact: {
     email: 'contacto@miradordeluz.com',

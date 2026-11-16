@@ -1,3 +1,4 @@
+import { WHATSAPP_NUMBER } from "@constants/whatsapp";
 import React from "react";
 
 interface WhatsAppButtonProps extends React.AnchorHTMLAttributes<HTMLAnchorElement> {
@@ -8,7 +9,7 @@ interface WhatsAppButtonProps extends React.AnchorHTMLAttributes<HTMLAnchorEleme
 }
 
 export const WhatsAppButton: React.FC<WhatsAppButtonProps> = ({
-  phoneNumber = "5493813513513", // Valor por defecto basado en búsqueda
+  phoneNumber = WHATSAPP_NUMBER,
   message = "¡Hola! Estuve viendo su página web y me gustaría conocer la disponibilidad y las tarifas de las cabañas. ¿Me podrían orientar?",
   className = "",
   children,

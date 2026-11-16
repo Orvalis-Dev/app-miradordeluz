@@ -1,3 +1,4 @@
+import { WHATSAPP_DISPLAY_NUMBER, WHATSAPP_URL } from "@constants/whatsapp";
 import { useState, type FC } from "react";
 import {
   IconInstagram as InstagramIcon,
@@ -44,7 +45,7 @@ const FooterMiradorDeLuz: FC<FooterMiradorDeLuzProps> = ({
       nombre: "facebook",
       url: "https://facebook.com/miradordeluz",
     },
-    { nombre: "whatsapp", url: "https://wa.me/5493813513513" },
+    { nombre: "whatsapp", url: WHATSAPP_URL },
     {
       nombre: "ubicacion",
       url: "https://www.google.com/maps/place/Mirador+de+Luz/@-31.3730543,-64.5250168,17z/data=!4m6!3m5!1s0x942d65f0c8772fbd:0x4d7f1d8348462d0a!8m2!3d-31.3730589!4d-64.5224419!16s%2Fg%2F11y59brg9t?entry=ttu",
@@ -135,33 +136,47 @@ const FooterMiradorDeLuz: FC<FooterMiradorDeLuzProps> = ({
           </div>
 
           {/* 3. Datos de Contacto (Condensados) */}
-          <div className="w-full max-w-4xl pt-2">
-            <div className="flex flex-col md:flex-row items-center justify-center gap-6 md:gap-0 md:divide-x md:divide-white/10 text-sm font-medium text-gray-300">
+          <div className="w-full max-w-5xl pt-2">
+            <div className="flex flex-col lg:flex-row items-center justify-center gap-6 lg:gap-0 lg:divide-x lg:divide-white/10 text-sm font-medium text-gray-300">
               {/* Ubicación */}
-              <div className="flex items-center gap-2 md:px-6">
+              <div className="flex items-center gap-2 lg:px-6">
                 <LocationIcon className="w-4 h-4 text-amber-500 shrink-0" />
-                <span className="md:whitespace-nowrap">
+                <span>
                   Las Orquideas 893, Villa Santa Cruz del Lago
                 </span>
               </div>
 
               {/* Teléfono */}
-              <div className="flex items-center gap-2 md:px-6">
+              <div className="flex items-center gap-2 lg:px-6">
                 <PhoneIcon className="w-4 h-4 text-amber-500 shrink-0" />
-                <a
-                  href={`tel:${telefono.replace(/\s/g, "")}`}
-                  className="hover:text-amber-500 transition-colors"
-                >
-                  {telefono}
-                </a>
+                <div className="flex flex-col gap-1 text-left">
+                  <p className="text-white">
+                    <strong>WhatsApp principal:</strong>{" "}
+                    <WhatsAppButton
+                      href={WHATSAPP_URL}
+                      className="whitespace-nowrap underline underline-offset-4 hover:text-amber-500 transition-colors"
+                    >
+                      {WHATSAPP_DISPLAY_NUMBER}
+                    </WhatsAppButton>
+                  </p>
+                  <p>
+                    WhatsApp alternativo:{" "}
+                    <a
+                      href={`tel:${telefono.replace(/\s/g, "")}`}
+                      className="whitespace-nowrap underline underline-offset-4 hover:text-amber-500 transition-colors"
+                    >
+                      {telefono}
+                    </a>
+                  </p>
+                </div>
               </div>
 
               {/* Email */}
-              <div className="flex items-center gap-2 md:px-6">
+              <div className="flex shrink-0 items-center gap-2 lg:px-6">
                 <MailIcon className="w-4 h-4 text-amber-500 shrink-0" />
                 <a
                   href={`mailto:${email}`}
-                  className="hover:text-amber-500 transition-colors break-all"
+                  className="whitespace-nowrap hover:text-amber-500 transition-colors"
                 >
                   {email}
                 </a>
