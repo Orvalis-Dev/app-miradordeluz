@@ -68,6 +68,7 @@ export default function GlobalWhatsAppController() {
       }`}
     >
       <WhatsAppButton
+        trackingLocation="floating"
         className="p-4 bg-[#25D366] text-white rounded-full shadow-2xl hover:bg-[#128C7E] transition-all hover:scale-110 flex items-center justify-center group"
         aria-label="Contactar por WhatsApp"
       >

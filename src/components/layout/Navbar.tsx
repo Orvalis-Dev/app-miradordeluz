@@ -373,6 +373,7 @@ const NavbarMiradorDeLuz: FC<NavbarMiradorDeLuzProps> = ({
             {/* Redes Sociales */}
             <div className="flex items-center justify-center md:justify-start gap-4 mb-8">
               <WhatsAppButton
+                trackingLocation="menu"
                 className="w-12 h-12 bg-white/5 text-white hover:text-orange-500 rounded-full flex items-center justify-center border border-white/10 hover:border-orange-500/50 transition-all group"
                 aria-label="WhatsApp"
               >

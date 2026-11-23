@@ -2,6 +2,8 @@ import { WHATSAPP_NUMBER } from "@constants/whatsapp";
 import React from "react";
 
 interface WhatsAppButtonProps extends React.AnchorHTMLAttributes<HTMLAnchorElement> {
+  trackingLocation: string;
+  trackingCabinId?: string;
   phoneNumber?: string;
   message?: string;
   className?: string;
@@ -13,25 +15,11 @@ export const WhatsAppButton: React.FC<WhatsAppButtonProps> = ({
   message = "¡Hola! Estuve viendo su página web y me gustaría conocer la disponibilidad y las tarifas de las cabañas. ¿Me podrían orientar?",
   className = "",
   children,
-  onClick,
+  trackingLocation,
+  trackingCabinId,
   href,
   ...props
 }) => {
-  const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    // Push event to GTM dataLayer
-    if (typeof window !== "undefined") {
-      window.dataLayer = window.dataLayer || [];
-      window.dataLayer.push({
-        event: "whatsapp_click",
-        event_category: "conversion",
-      });
-    }
-
-    if (onClick) {
-      onClick(e);
-    }
-  };
-
   const whatsappUrl =
     href ||
     `https://wa.me/${phoneNumber}${message ? `?text=${encodeURIComponent(message)}` : ""}`;
@@ -39,7 +27,8 @@ export const WhatsAppButton: React.FC<WhatsAppButtonProps> = ({
   return (
     <a
       href={whatsappUrl}
-      onClick={handleClick}
+      data-whatsapp-location={trackingLocation}
+      data-whatsapp-cabin-id={trackingCabinId}
       target="_blank"
       rel="noopener noreferrer"
       className={className}

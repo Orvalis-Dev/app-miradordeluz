@@ -230,6 +230,13 @@ const schema = JSON.stringify({
     window.addEventListener('hashchange', scrollToHash);
   </script>
 
+  <script>
+    import { trackWhatsAppClick } from "@utils/whatsappTracking";
+
+    // El listener del documento también cubre las páginas intercambiadas por Astro.
+    document.addEventListener("click", trackWhatsAppClick, { capture: true });
+  </script>
+
   <!-- GTM: carga el script real solo después de que el navegador haya terminado de pintar -->
   <script is:inline>
     window.addEventListener('load', function() {

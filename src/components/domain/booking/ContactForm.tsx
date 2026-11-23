@@ -66,6 +66,7 @@ export default function ContactForm({
               </a>
               <a
                 href={whatsapp}
+                data-whatsapp-location="contact_form_success"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-12 h-12 flex items-center justify-center rounded-full bg-green-50 text-green-600 hover:bg-green-600 hover:text-white transition-all duration-300 shadow-md"

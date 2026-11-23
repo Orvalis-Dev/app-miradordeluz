@@ -1,23 +1,18 @@
-import { WHATSAPP_URL } from "@constants/whatsapp";
+import { WhatsAppButton } from "@components/common/WhatsAppButton";
 import React from "react";
 import { IconWhatsApp as WhatsAppIcon } from "@components/common/Icons";
 
 interface ReservaStickyCardProps {
+  cabanaId: string;
   cabanaName: string;
   isSticky?: boolean;
 }
 
 const ReservaStickyCard: React.FC<ReservaStickyCardProps> = ({
+  cabanaId,
   cabanaName,
   isSticky = true,
 }) => {
-  const handleWhatsAppClick = () => {
-    const message = encodeURIComponent(
-      `¡Hola! Vi la ${cabanaName} en su página web y me gustaría consultar disponibilidad y tarifas. ¿Me podrían dar más información?`
-    );
-    window.open(`${WHATSAPP_URL}?text=${message}`, "_blank");
-  };
-
   return (
     <div
       className={`bg-white rounded-2xl shadow-xl border border-slate-100 p-6 lg:p-8 ${
@@ -73,13 +68,15 @@ const ReservaStickyCard: React.FC<ReservaStickyCardProps> = ({
         </div>
       </div>
 
-      <button
-        onClick={handleWhatsAppClick}
+      <WhatsAppButton
+        trackingLocation="cabin_consultation"
+        trackingCabinId={cabanaId}
+        message={`¡Hola! Vi la ${cabanaName} en su página web y me gustaría consultar disponibilidad y tarifas. ¿Me podrían dar más información?`}
         className="w-full bg-orange-700 hover:bg-orange-800 active:scale-[0.98] text-white font-montserrat font-bold py-4 px-6 rounded-xl flex items-center justify-center gap-3 shadow-lg shadow-orange-200 transition-all mb-4 group"
       >
         <WhatsAppIcon className="w-6 h-6 fill-current" />
         <span className="text-base">CONSULTAR POR WHATSAPP</span>
-      </button>
+      </WhatsAppButton>
 
       <p className="text-slate-600 text-xs text-center font-medium italic">
         Respuesta rápida. Hablás directo con los dueños, sin comisiones.

@@ -110,6 +110,7 @@ const FooterMiradorDeLuz: FC<FooterMiradorDeLuzProps> = ({
               if (red.nombre === "whatsapp") {
                 return (
                   <WhatsAppButton
+                    trackingLocation="footer_social"
                     key={idx}
                     href={red.url}
                     className="p-3 rounded-full bg-white/5 hover:bg-amber-500 hover:text-white transition-all duration-300 border border-white/10 group shadow-lg"
@@ -153,6 +154,7 @@ const FooterMiradorDeLuz: FC<FooterMiradorDeLuzProps> = ({
                   <p className="text-white">
                     <strong>WhatsApp principal:</strong>{" "}
                     <WhatsAppButton
+                      trackingLocation="footer_phone"
                       href={WHATSAPP_URL}
                       className="whitespace-nowrap underline underline-offset-4 hover:text-amber-500 transition-colors"
                     >

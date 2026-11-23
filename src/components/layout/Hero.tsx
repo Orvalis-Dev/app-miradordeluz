@@ -254,6 +254,7 @@ const HeroMiradorDeLuz: FC<HeroMiradorDeLuzProps> = ({
                     <InstagramIcon />
                   </a>
                   <WhatsAppButton
+                    trackingLocation="hero"
                     className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 
                              flex items-center justify-center text-white transition-all
                              hover:scale-110"

@@ -242,7 +242,7 @@ const currentAmenities = amenityTexts[cabana.id] || amenityTexts['default'];
 
           <!-- Tarjeta de Reserva para Mobile (Arriba del Mapa) -->
           <div class="lg:hidden">
-            <ReservaStickyCard client:load cabanaName={cabana.nombre} isSticky={false} />
+            <ReservaStickyCard cabanaId={cabana.id} cabanaName={cabana.nombre} isSticky={false} />
           </div>
 
           <!-- Ubicación -->
@@ -276,7 +276,7 @@ const currentAmenities = amenityTexts[cabana.id] || amenityTexts['default'];
         <!-- RIGHT COLUMN (Sticky Card - Desktop Only) -->
         <aside class="hidden lg:block relative h-full">
           <div class="lg:sticky lg:top-32 pb-12">
-            <ReservaStickyCard client:load cabanaName={cabana.nombre} />
+            <ReservaStickyCard cabanaId={cabana.id} cabanaName={cabana.nombre} />
           </div>
         </aside>
 

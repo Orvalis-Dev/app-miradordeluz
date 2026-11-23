@@ -115,8 +115,8 @@ const mapCoords = {
                     WhatsApp alternativo: <span class="whitespace-nowrap">{contactInfo.whatsapp}</span>
                   </p>
                   <p class="text-slate-600 text-sm">Horario de atención: de 9:00 a 21:00</p>
-                  <WhatsAppButton 
-                    client:load 
+                  <WhatsAppButton
+                    trackingLocation="contact"
                     href={WHATSAPP_URL}
                     className="text-amber-600 hover:text-amber-700 text-sm font-medium transition-colors"
                   >
