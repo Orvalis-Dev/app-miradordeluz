@@ -4,6 +4,7 @@ export interface BookingCabin {
   id: number;
   name: string;
   capacity: number;
+  minimum_guests?: number;
   blocked_ranges: Array<{ from: string; to: string }>;
 }
 
@@ -11,6 +12,7 @@ export interface BookingAvailability {
   tenant_name: string;
   check_in_time: string;
   check_out_time: string;
+  whatsapp_number?: string | null;
   cabins: BookingCabin[];
 }
 
@@ -38,8 +40,8 @@ export interface BookingQuote {
 
 export interface BookingContact {
   name: string;
-  dni: string;
   phone: string;
+  dni?: string;
   email?: string;
 }
 
@@ -51,7 +53,7 @@ export interface BookingPayload extends BookingStay {
 export interface BookingReceipt {
   reference: string;
   status: "pending_confirmation";
-  pending_until: string;
+  pending_until: string | null;
   total: number;
   deposit: number;
   balance: number;
@@ -153,28 +155,30 @@ export function createBookingClient(endpoint: string, fetcher: typeof fetch = gl
 function decodeAvailability(value: unknown): BookingAvailability {
   const invalid = () => new ApiError("No pudimos verificar la disponibilidad. Volvé a intentar.", 0);
   if (!value || typeof value !== "object") throw invalid();
-  const { tenant_name, check_in_time, check_out_time, cabins } = value as Record<string, unknown>;
+  const { tenant_name, check_in_time, check_out_time, cabins, whatsapp_number } = value as Record<string, unknown>;
   if (typeof tenant_name !== "string" || typeof check_in_time !== "string" ||
     typeof check_out_time !== "string" || !Array.isArray(cabins)) throw invalid();
 
   const ids = new Set<number>();
   return {
     tenant_name, check_in_time, check_out_time,
-    cabins: cabins.map((entry: unknown) => {
-      if (!entry || typeof entry !== "object") throw invalid();
-      const { id, name, capacity, blocked_ranges } = entry as Record<string, unknown>;
+    whatsapp_number: typeof whatsapp_number === "string" ? whatsapp_number : null,
+    cabins: cabins.flatMap((entry: unknown) => {
+      if (!entry || typeof entry !== "object") return [];
+      const { id, name, capacity, blocked_ranges, minimum_guests = 1 } = entry as Record<string, unknown>;
       if (typeof id !== "number" || !Number.isSafeInteger(id) || id < 1 || ids.has(id) || typeof name !== "string" ||
-        typeof capacity !== "number" || !Number.isSafeInteger(capacity) || capacity < 1 || !Array.isArray(blocked_ranges)) throw invalid();
+        typeof capacity !== "number" || !Number.isSafeInteger(capacity) ||
+        typeof minimum_guests !== "number" || !Number.isSafeInteger(minimum_guests) || minimum_guests < 1 ||
+        capacity < minimum_guests || !Array.isArray(blocked_ranges)) return [];
+      const ranges: BookingCabin["blocked_ranges"] = [];
+      for (const range of blocked_ranges) {
+        if (!range || typeof range !== "object") return [];
+        const { from, to } = range as Record<string, unknown>;
+        if (!isBookingDate(from) || !isBookingDate(to) || from >= to) return [];
+        ranges.push({ from, to });
+      }
       ids.add(id);
-      return {
-        id, name, capacity,
-        blocked_ranges: blocked_ranges.map((range: unknown) => {
-          if (!range || typeof range !== "object") throw invalid();
-          const { from, to } = range as Record<string, unknown>;
-          if (!isBookingDate(from) || !isBookingDate(to) || from >= to) throw invalid();
-          return { from, to };
-        }),
-      };
+      return [{ id, name, capacity, minimum_guests, blocked_ranges: ranges }];
     }),
   };
 }
@@ -186,9 +190,6 @@ export function overlapsStay(cabin: BookingCabin, stay: Pick<BookingStay, "check
 export function bookingContactErrors(input: BookingContact) {
   const errors: Partial<Record<keyof BookingContact, string>> = {};
   if (!input.name.trim()) errors.name = "Ingresá el nombre completo.";
-  if (!/^[a-zA-Z0-9.\-]{5,20}$/.test(input.dni.trim()) || input.dni.trim() === "00000000") {
-    errors.dni = "Ingresá un documento válido, de 5 a 20 caracteres.";
-  }
   const digits = input.phone.replace(/\D/g, "");
   if (!/^\+?[0-9 ().\-]{7,35}$/.test(input.phone.trim()) || digits.length < 7 || digits.length > 15) {
     errors.phone = "Ingresá un teléfono válido con código de área.";
@@ -202,13 +203,15 @@ export function createIdempotencyKey(crypto: Crypto = globalThis.crypto) {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-export function receiptWhatsappLink(receipt: BookingReceipt, expired = false) {
-  const number = receipt.whatsapp_number?.replace(/[\s+()\-]/g, "");
+export function whatsappLink(destination: string | null | undefined, text: string) {
+  const number = destination?.replace(/[\s+()\-]/g, "");
   if (!number || !/^[1-9][0-9]{6,14}$/.test(number)) return null;
-  const text = expired
-    ? `Hola, quisiera consultar por la solicitud ${receipt.reference}. El plazo indicado ya pasó.`
-    : `Hola, les envío el comprobante de transferencia para la solicitud ${receipt.reference}.`;
   return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
+}
+
+export function receiptWhatsappLink(receipt: BookingReceipt, name?: string) {
+  const intro = name ? `Hola, soy ${name}. ` : "Hola. ";
+  return whatsappLink(receipt.whatsapp_number, `${intro}Quisiera continuar con mi solicitud ${receipt.reference}.`);
 }
 
 export function isSavedReceipt(value: unknown): value is SavedBookingReceipt {
@@ -216,7 +219,7 @@ export function isSavedReceipt(value: unknown): value is SavedBookingReceipt {
   const { receipt, stay, cabinName } = value as Partial<SavedBookingReceipt>;
   return typeof cabinName === "string" && Boolean(
     receipt && /^WEB-[A-Z0-9]{12}$/.test(receipt.reference) &&
-    receipt.status === "pending_confirmation" && Number.isFinite(Date.parse(receipt.pending_until)) &&
+    receipt.status === "pending_confirmation" && (receipt.pending_until === null || Number.isFinite(Date.parse(receipt.pending_until))) &&
     Number.isFinite(receipt.total) && Number.isFinite(receipt.deposit) && Number.isFinite(receipt.balance) &&
     typeof receipt.check_in_time === "string" && typeof receipt.check_out_time === "string" &&
     (receipt.transfer_instructions === null || typeof receipt.transfer_instructions === "string") &&

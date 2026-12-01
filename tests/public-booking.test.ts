@@ -42,21 +42,24 @@ describe("booking público", () => {
     expect(bookingToday(new Date("2026-11-10T01:00:00Z"))).toBe("2026-11-09");
   });
 
-  test("no exige correo y rechaza documentos y teléfonos inválidos", () => {
-    expect(bookingContactErrors(payload.client)).toEqual({});
-    expect(bookingContactErrors({ name: " ", dni: "00000000", phone: "abcdefg", email: "inválido" })).toEqual({
-      name: expect.any(String), dni: expect.any(String), phone: expect.any(String), email: expect.any(String),
+  test("solo exige nombre y teléfono válido", () => {
+    expect(bookingContactErrors({ name: "Huésped de prueba", phone: "+12025550168" })).toEqual({});
+    expect(bookingContactErrors({ name: " ", phone: "abcdefg" })).toEqual({
+      name: expect.any(String), phone: expect.any(String),
     });
   });
 
-  test("preserva la constancia y construye WhatsApp desde el número del backend, solo con referencia", () => {
+  test("preserva la constancia y abre WhatsApp con el nombre y referencia, sin teléfono ni DNI", () => {
     expect(isSavedReceipt({ receipt, stay, cabinName: "Cabaña 1" })).toBe(true);
+    expect(isSavedReceipt({ receipt: { ...receipt, pending_until: null }, stay, cabinName: "Cabaña 1" })).toBe(true);
     expect(isSavedReceipt({ receipt: { ...receipt, pending_until: "no válido" }, stay, cabinName: "Cabaña 1" })).toBe(false);
-    const link = new URL(receiptWhatsappLink(receipt)!);
+    const link = new URL(receiptWhatsappLink(receipt, payload.client.name)!);
     expect(link.origin).toBe("https://wa.me");
     expect(link.pathname).toBe("/12025550123");
     expect(link.searchParams.get("text")).toContain(receipt.reference);
-    expect(link.href).not.toContain(payload.client.dni);
+    expect(link.searchParams.get("text")).toContain(payload.client.name);
+    expect(link.searchParams.get("text")).not.toContain(payload.client.phone);
+    expect(link.searchParams.get("text")).not.toContain(payload.client.dni!);
     expect(receiptWhatsappLink({ ...receipt, whatsapp_number: "javascript:alert(1)" })).toBeNull();
   });
 
@@ -82,18 +85,22 @@ describe("booking público", () => {
     expect(calls[2].credentials).toBe("omit");
   });
 
-  test("rechaza rangos ilegibles y consume sólo intervalos públicos válidos", async () => {
+  test("descarta solo la cabaña con datos incompletos sin liberar noches ni romper las demás", async () => {
     const decode = (blocked_ranges: unknown) => {
       const fetcher = (async () => Response.json({
-        success: true, data: { ...availability, cabins: [{ ...availability.cabins[0], blocked_ranges }] },
+        success: true, data: { ...availability, cabins: [
+          { ...availability.cabins[0], blocked_ranges, minimum_guests: 2 },
+          { ...availability.cabins[0], id: 32 },
+        ] },
       })) as typeof fetch;
       return createBookingClient("https://example.test", fetcher).availability();
     };
-    await expect(decode(undefined)).rejects.toBeInstanceOf(ApiError);
-    await expect(decode([{ from: "2026-02-30", to: "2026-03-04" }])).rejects.toBeInstanceOf(ApiError);
-    await expect(decode([{ from: "2026-11-10", to: "2026-11-10" }])).rejects.toBeInstanceOf(ApiError);
+    for (const invalid of [undefined, [{ from: "2026-02-30", to: "2026-03-04" }], [{ from: "2026-11-10", to: "2026-11-10" }]]) {
+      expect((await decode(invalid)).cabins.map(({ id }) => id)).toEqual([32]);
+    }
     const result = await decode([{ from: "2026-11-18", to: "2026-11-20", source: "interno", id: 31 }]);
     expect(result.cabins[0].blocked_ranges).toEqual([{ from: "2026-11-18", to: "2026-11-20" }]);
+    expect(result.cabins[0].minimum_guests).toBe(2);
   });
 
   test("expone 422 como validación y trata 404 como canal deshabilitado", async () => {
