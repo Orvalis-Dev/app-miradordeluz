@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import BookingCalendar from "../src/components/domain/booking/BookingCalendar";
 import {
-  bookingCabinId, bookingHorizon, calendarDayStatus, calendarQuery,
+  bookingCabinId, bookingHorizon, calendarDayStatus, calendarMonthDays, calendarQuery,
   canCheckIn, canStay, monthWeeks, moveMonth, selectableDay,
 } from "../src/utils/booking-calendar";
 
@@ -75,24 +75,35 @@ describe("Calendario de estadías", () => {
     expect(moveMonth("2027-01-31", 1)).toBe("2027-02-28");
     expect(monthWeeks("2026-11-01")[0]).toEqual([null, null, null, null, null, null, "2026-11-01"]);
     expect(monthWeeks("2026-11-01").at(-1)?.[0]).toBe("2026-11-30");
+    const days = calendarMonthDays("2026-12-01");
+    expect(days).toHaveLength(42);
+    expect(days[0]).toBe("2026-11-30");
+    expect(days.at(-1)).toBe("2027-01-10");
+    expect(calendarQuery(today, "2026-12-01", 1, none, true)).toEqual({ from: "2026-11-30", to: "2027-01-11" });
   });
 
   test("la grilla presenta ocupación anónima, navegación y checkout accesibles", () => {
-    const render = (selected: typeof none, data: typeof available | null) => renderToStaticMarkup(
-      <BookingCalendar today={today} month="2026-11-01" months={1} onMonthsChange={() => {}} onMonthChange={() => {}}
-        selected={selected} onSelect={() => {}} available={data} loading={!data} disabled={false} />,
+    const render = (selected: typeof none, data: typeof available | null, mode: "entry" | "exit" = selected.from ? "exit" : "entry") => renderToStaticMarkup(
+      <BookingCalendar today={today} month="2026-11-01" onMonthChange={() => {}}
+        selected={selected} mode={mode} onSelect={() => {}} available={data} loading={!data} disabled={false}
+        onClear={() => {}} onClose={() => {}} />,
     );
     const cell = (html: string, day: string) => html.match(new RegExp(`<button[^>]*data-calendar-day="${day}"[^>]*>`))?.[0];
     const initial = render(none, available);
     expect(initial).toContain('role="grid"');
     expect(initial).toContain('aria-label="Mes siguiente"');
     expect(cell(initial, "2026-11-17")).toContain('aria-disabled="true"');
-    expect(cell(initial, "2026-11-17")).toContain("bg-slate-200");
-    expect(cell(initial, "2026-11-17")).toContain("noche no disponible");
+    expect(cell(initial, "2026-11-17")).toContain('data-visual="occupied"');
+    expect(cell(initial, "2026-11-17")).toContain("noche ocupada");
+    expect(initial).toContain('aria-label="Leyenda"');
+    expect(cell(initial, "2026-12-01")).toContain('data-adjacent=""');
     expect(initial).not.toContain(cabin.name);
     expect(cell(render(entering, available), "2026-11-17")).toContain('aria-disabled="false"');
     expect(cell(render(entering, available), "2026-11-17")).toContain("solo salida");
     expect(cell(render(entering, available), "2026-11-19")).toContain('aria-disabled="true"');
+    expect(cell(render(entering, available), "2026-11-16")).toContain('aria-disabled="true"');
+    expect(cell(render(none, available, "exit"), "2026-11-17")).toContain('data-visual="exit-only"');
+    expect(cell(render(none, available, "exit"), "2026-11-18")).toContain('aria-disabled="true"');
     expect(cell(render(none, null), "2026-11-16")).toContain('aria-disabled="true"');
     expect(cell(render(none, null), "2026-11-16")).toContain("disponibilidad sin verificar");
   });

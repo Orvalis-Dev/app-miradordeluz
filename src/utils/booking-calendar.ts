@@ -50,17 +50,24 @@ export function monthWeeks(month: string) {
   );
 }
 
+export function calendarMonthDays(month: string) {
+  const first = addDays(month, -dayOfWeek(month));
+  return Array.from({ length: 42 }, (_, index) => addDays(first, index));
+}
+
 const monthFormatter = new Intl.DateTimeFormat("es-AR", { timeZone: "UTC", month: "long", year: "numeric" });
 const dateFormatter = new Intl.DateTimeFormat("es-AR", { timeZone: "UTC", dateStyle: "full" });
 
 export const formatCalendarMonth = (value: string) => monthFormatter.format(utcDate(value));
 export const formatCalendarDay = (value: string) => dateFormatter.format(utcDate(value));
 
-export function calendarQuery(today: string, month: string, monthCount: number, selected: CalendarSelection): BookingDateRange {
+export function calendarQuery(today: string, month: string, monthCount: number, selected: CalendarSelection, includeAdjacent = false): BookingDateRange {
   const horizon = bookingHorizon(today);
   // The horizon is a valid checkout, but has no night of its own.
-  const visibleStart = month < today ? today : month >= horizon ? addDays(horizon, -1) : month;
-  const visibleEnd = shiftMonth(month, monthCount);
+  const gridStart = includeAdjacent ? addDays(month, -dayOfWeek(month)) : month;
+  const lastMonth = shiftMonth(month, monthCount - 1);
+  const visibleStart = gridStart < today ? today : gridStart >= horizon ? addDays(horizon, -1) : gridStart;
+  const visibleEnd = includeAdjacent ? addDays(lastMonth, 42 - dayOfWeek(lastMonth)) : shiftMonth(month, monthCount);
   // Preserve the selected night while paging backwards, even before a checkout exists.
   const selectedEnd = selected.to || (selected.from >= today && selected.from < horizon ? addDays(selected.from, 1) : "");
   const requestedEnd = selectedEnd > visibleEnd ? selectedEnd : visibleEnd;
