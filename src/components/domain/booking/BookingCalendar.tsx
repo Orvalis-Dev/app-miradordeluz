@@ -18,6 +18,7 @@ type Props = {
   available: { cabin: BookingCabin; coverage: BookingDateRange } | null;
   loading: boolean;
   disabled: boolean;
+  showSummary?: boolean;
 };
 
 const weekdays = [
@@ -45,7 +46,7 @@ function dateLabel(date: string) {
 }
 
 export default function BookingCalendar({
-  today, month, months, onMonthsChange, onMonthChange, selected, onSelect, available, loading, disabled,
+  today, month, months, onMonthsChange, onMonthChange, selected, onSelect, available, loading, disabled, showSummary = true,
 }: Props) {
   const id = useId();
   const ref = useRef<HTMLElement>(null);
@@ -111,14 +112,14 @@ export default function BookingCalendar({
   return (
     <section ref={ref} className="space-y-3" aria-labelledby={`${id}-dates`}>
       <div className="flex min-h-7 items-center justify-between gap-2">
-        <h3 id={`${id}-dates`} className="text-sm font-semibold text-slate-800">Fechas de la estadía</h3>
-        {selected.from ? <button type="button" onClick={() => onSelect({ from: "", to: "" })} disabled={disabled} className={`min-h-8 rounded text-xs font-semibold text-orange-900 underline underline-offset-4 hover:text-orange-700 disabled:opacity-60 ${focusStyle}`}>Limpiar fechas</button> : null}
+        <h3 id={`${id}-dates`} className="text-sm font-semibold text-slate-800">{showSummary ? "Fechas de la estadía" : choosingExit ? "Elegí la salida" : "Elegí la entrada"}</h3>
+        {showSummary && selected.from ? <button type="button" onClick={() => onSelect({ from: "", to: "" })} disabled={disabled} className={`min-h-8 rounded text-xs font-semibold text-orange-900 underline underline-offset-4 hover:text-orange-700 disabled:opacity-60 ${focusStyle}`}>Limpiar fechas</button> : null}
       </div>
 
-      <dl className="grid grid-cols-2 divide-x divide-slate-200 rounded-xl border border-slate-200 bg-slate-50 text-sm">
+      {showSummary && <dl className="grid grid-cols-2 divide-x divide-slate-200 rounded-xl border border-slate-200 bg-slate-50 text-sm">
         <div className="px-3 py-2"><dt className="text-xs font-semibold text-slate-600">Entrada</dt><dd className={selected.from ? "font-bold text-slate-900 tabular-nums" : "text-slate-600"}>{dateLabel(selected.from)}</dd></div>
         <div className="px-3 py-2"><dt className="text-xs font-semibold text-slate-600">Salida</dt><dd className={selected.to ? "font-bold text-slate-900 tabular-nums" : "text-slate-600"}>{dateLabel(selected.to)}</dd></div>
-      </dl>
+      </dl>}
 
       <div className="rounded-xl border border-slate-200 bg-white p-2">
         <div className="mb-1 flex items-center justify-between gap-1">

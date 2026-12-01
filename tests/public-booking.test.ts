@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   ApiError, bookingContactErrors, bookingEndpoint, bookingToday, createBookingClient,
-  createIdempotencyKey, isSavedReceipt, overlapsStay, receiptWhatsappLink,
+  createIdempotencyKey, isSavedReceipt, overlapsStay, receiptWhatsappLink, stayWhatsappMessage,
   type BookingPayload, type BookingReceipt,
 } from "../src/utils/public-booking";
 
@@ -59,8 +59,8 @@ describe("booking público", () => {
     expect(link.origin).toBe("https://wa.me");
     expect(link.pathname).toBe("/12025550123");
     const message = link.searchParams.get("text")!;
-    expect(message.split("\n")[0]).toBe("Hola, soy Huésped de prueba. Quisiera confirmar una reserva en Cabaña 1 para 2 personas, con entrada el 18 de noviembre y salida el 20 de noviembre de 2026.");
-    expect(message).toEndWith(`Para el alojamiento: abrir la solicitud en el PMS\n${pms}`);
+    expect(message).toStartWith("Hola, quiero confirmar una reserva a nombre de Huésped de prueba:\n\n• Entrada: 18 de noviembre de 2026\n• Salida: 20 de noviembre de 2026\n• Cabaña: Cabaña 1\n• Personas: 2");
+    expect(message).toEndWith(`Para el alojamiento: abrir la solicitud en el PMS (este link es de uso interno. No entrar).\n${pms}`);
     expect(message).not.toContain(payload.client.phone);
     expect(message).not.toContain(payload.client.dni!);
     expect(receiptWhatsappLink({ ...saved, receipt: { ...receipt, whatsapp_number: "javascript:alert(1)" } })).toBeNull();
@@ -73,9 +73,16 @@ describe("booking público", () => {
       cabinName: "Cabaña 1",
     };
     const message = new URL(receiptWhatsappLink(saved)!).searchParams.get("text")!;
-    expect(message).toContain("para 1 persona, con entrada el 31 de diciembre de 2026 y salida el 2 de enero de 2027");
+    expect(message).toContain("• Entrada: 31 de diciembre de 2026\n• Salida: 2 de enero de 2027\n• Cabaña: Cabaña 1\n• Personas: 1");
     expect(message).toEndWith(`Referencia para el alojamiento: ${receipt.reference}`);
     expect(message).not.toContain("https://");
+  });
+
+  test("una consulta sin tarifa lleva el mismo formato pero no incluye link de gestión", () => {
+    const message = stayWhatsappMessage(stay, "Cabaña 1", "  Lucía\nRíos ", true);
+    expect(message).toStartWith("Hola, quiero consultar disponibilidad y tarifas a nombre de Lucía Ríos:");
+    expect(message).toEndWith("• Cabaña: Cabaña 1\n• Personas: 2");
+    expect(message).not.toContain("PMS");
   });
 
   test("envía parámetros por rangos, cotiza en backend y reutiliza cuerpo y clave en reintentos", async () => {

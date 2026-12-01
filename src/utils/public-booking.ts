@@ -210,22 +210,30 @@ export function whatsappLink(destination: string | null | undefined, text: strin
   return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
 }
 
+const whatsappDate = new Intl.DateTimeFormat("es-AR", { timeZone: "UTC", dateStyle: "long" });
+const cleanMessageField = (value: string) => value.trim().replace(/\s+/g, " ");
+
+export function stayWhatsappMessage(stay: BookingStay, cabinName: string, name?: string, isInquiry = false) {
+  const guestName = name ? cleanMessageField(name) : "";
+  const action = isInquiry ? "consultar disponibilidad y tarifas" : "confirmar una reserva";
+  const formatDate = (iso: string) => whatsappDate.format(new Date(`${iso}T12:00:00Z`));
+  return [
+    `Hola, quiero ${action}${guestName ? ` a nombre de ${guestName}` : ""}:`,
+    "",
+    `• Entrada: ${formatDate(stay.check_in_date)}`,
+    `• Salida: ${formatDate(stay.check_out_date)}`,
+    `• Cabaña: ${cleanMessageField(cabinName)}`,
+    `• Personas: ${stay.num_guests}`,
+  ].join("\n");
+}
+
 export function receiptWhatsappLink(value: SavedBookingReceipt, name?: string) {
   const { receipt, stay, cabinName } = value;
-  const guestName = name?.trim().replace(/\s+/g, " ");
-  const intro = guestName ? `Hola, soy ${guestName}.` : "Hola.";
-  const people = `${stay.num_guests} ${stay.num_guests === 1 ? "persona" : "personas"}`;
-  const date = (iso: string) => new Date(`${iso}T12:00:00Z`);
-  const monthDay = new Intl.DateTimeFormat("es-AR", { timeZone: "UTC", day: "numeric", month: "long" });
-  const full = new Intl.DateTimeFormat("es-AR", { timeZone: "UTC", dateStyle: "long" });
-  const entry = (stay.check_in_date.slice(0, 4) === stay.check_out_date.slice(0, 4) ? monthDay : full).format(date(stay.check_in_date));
-  const exit = full.format(date(stay.check_out_date));
   const destination = managementLink(receipt);
   const text = [
-    `${intro} Quisiera confirmar una reserva en ${cabinName} para ${people}, con entrada el ${entry} y salida el ${exit}.`,
-    "¿Me confirman si está disponible y cómo seguimos?",
+    stayWhatsappMessage(stay, cabinName, name),
     "",
-    destination ? `Para el alojamiento: abrir la solicitud en el PMS\n${destination}` : `Referencia para el alojamiento: ${receipt.reference}`,
+    destination ? `Para el alojamiento: abrir la solicitud en el PMS (este link es de uso interno. No entrar).\n${destination}` : `Referencia para el alojamiento: ${receipt.reference}`,
   ].join("\n");
   return whatsappLink(receipt.whatsapp_number, text);
 }

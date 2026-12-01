@@ -1,9 +1,9 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { AlertCircle, ArrowRight, CalendarDays, CheckCircle2, Clipboard, LoaderCircle } from "lucide-react";
+import { useEffect, useId, useRef, useState, type ComponentProps, type FormEvent } from "react";
+import { AlertCircle, ArrowRight, CalendarDays, Check, CheckCircle2, ChevronDown, Clipboard, LoaderCircle, UserRound } from "lucide-react";
 import { IconWhatsApp as WhatsAppIcon } from "@components/common/Icons";
 import {
   ApiError, bookingContactErrors, bookingEndpoint, bookingToday,
-  createBookingClient, createIdempotencyKey, isSavedBookingAttempt, isSavedReceipt, receiptWhatsappLink, whatsappLink,
+  createBookingClient, createIdempotencyKey, isSavedBookingAttempt, isSavedReceipt, receiptWhatsappLink, stayWhatsappMessage, whatsappLink,
   type BookingAvailability, type BookingContact, type BookingPayload, type BookingReview, type BookingStay,
   type SavedBookingAttempt, type SavedBookingReceipt,
 } from "@utils/public-booking";
@@ -31,8 +31,9 @@ const booking = endpoint ? createBookingClient(endpoint) : null;
 const emptySelection: CalendarSelection = { from: "", to: "" };
 const blankContact: BookingContact = { name: "", phone: "" };
 const money = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 2 });
-const field = "min-h-12 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 disabled:bg-slate-100";
-const cta = "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-orange-700 px-4 py-3 text-center text-sm font-bold text-white transition-colors hover:bg-orange-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 disabled:cursor-not-allowed disabled:bg-slate-400";
+const field = "min-h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 disabled:bg-slate-50";
+const card = "space-y-5 rounded-2xl border border-slate-100 bg-white p-6 font-montserrat shadow-xl lg:p-8";
+const cta = "inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-xl bg-orange-700 px-4 py-3 text-center text-sm font-bold uppercase text-white shadow-lg shadow-orange-200 transition-colors hover:bg-orange-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 disabled:cursor-not-allowed disabled:opacity-55 disabled:shadow-none";
 const secondaryLink = "text-sm font-semibold text-slate-700 underline underline-offset-4 hover:text-orange-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700";
 
 function readSession<T>(key: string | null, validate: (value: unknown) => value is T): T | null {
@@ -71,6 +72,83 @@ function restoreSession<T extends SavedBookingReceipt | SavedBookingAttempt>(
 
 function dateLabel(value: string) {
   return value.split("-").reverse().join("/");
+}
+
+function StayDateFields({ selected, onSelect, ...calendar }: ComponentProps<typeof BookingCalendar>) {
+  const id = useId();
+  const root = useRef<HTMLDivElement>(null);
+  const entryTrigger = useRef<HTMLButtonElement>(null);
+  const exitTrigger = useRef<HTMLButtonElement>(null);
+  const [picker, setPicker] = useState<"entry" | "exit" | null>(null);
+
+  function closePicker(trigger = picker) {
+    setPicker(null);
+    (trigger === "exit" ? exitTrigger : entryTrigger).current?.focus();
+  }
+
+  useEffect(() => {
+    if (!picker) return;
+    function dismiss(event: PointerEvent) {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) setPicker(null);
+    }
+    root.current?.querySelector<HTMLButtonElement>('[data-calendar-day][tabindex="0"]')?.focus();
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [picker]);
+
+  function openPicker(requested: "entry" | "exit") {
+    const next = requested === "exit" && selected.from ? "exit" : "entry";
+    if (picker === next) { closePicker(requested); return; }
+    const date = next === "entry" ? selected.from : selected.to || selected.from;
+    if (date) calendar.onMonthChange(monthStart(date));
+    setPicker(next);
+  }
+
+  return (
+    <div ref={root} className="space-y-2" onKeyDown={(event) => {
+      if (event.key === "Escape" && picker) {
+        event.preventDefault();
+        event.stopPropagation();
+        closePicker();
+      }
+    }}>
+      <h3 className="text-sm font-bold text-slate-900">Fechas de tu estadía</h3>
+      <div className="relative">
+        <div className="grid grid-cols-2 gap-2 max-[355px]:grid-cols-1">
+          {([
+            ["entry", "Entrada", "Check-in", selected.from, entryTrigger],
+            ["exit", "Salida", "Check-out", selected.to, exitTrigger],
+          ] as const).map(([key, label, placeholder, date, trigger]) => (
+            <div className="min-w-0 space-y-1" key={key}>
+              <span id={`${id}-${key}-label`} className="text-sm font-semibold text-slate-700">{label}</span>
+              <button ref={trigger} type="button" className={`${field} flex items-center gap-2 text-left aria-expanded:border-slate-500 aria-expanded:bg-slate-50`}
+                aria-labelledby={`${id}-${key}-label ${id}-${key}-value`}
+                aria-controls={picker ? `${id}-calendar` : undefined} aria-haspopup="dialog" aria-expanded={picker === key}
+                disabled={calendar.disabled} onClick={() => openPicker(key)}>
+                <CalendarDays className="size-4 shrink-0 text-slate-700" aria-hidden />
+                <span id={`${id}-${key}-value`} className="truncate">{date ? dateLabel(date) : placeholder}</span>
+              </button>
+            </div>
+          ))}
+        </div>
+        {picker ? <div id={`${id}-calendar`} role="dialog" aria-label={picker === "entry" ? "Calendario de entrada" : "Calendario de salida"}
+          className="absolute inset-x-0 top-full z-30 mt-2 rounded-xl border border-slate-200 bg-white p-3 shadow-xl">
+          <BookingCalendar {...calendar} showSummary={false}
+            selected={picker === "entry" ? emptySelection : { from: selected.from, to: "" }}
+            onSelect={(next) => {
+              onSelect(next);
+              if (!next.from) setPicker("entry");
+              else if (!next.to) setPicker("exit");
+              else closePicker("exit");
+            }} />
+          <div className="mt-2 flex justify-between gap-2 border-t border-slate-100 pt-1">
+            <button type="button" className={`${secondaryLink} min-h-10`} onClick={() => { onSelect(emptySelection); closePicker("entry"); }}>Limpiar fechas</button>
+            <button type="button" className={`${secondaryLink} min-h-10`} onClick={() => closePicker()}>Cerrar</button>
+          </div>
+        </div> : null}
+      </div>
+    </div>
+  );
 }
 
 function requestError(error: unknown) {
@@ -141,7 +219,7 @@ export default function ReservaStickyCard({ fixedCabin }: ReservaStickyCardProps
   const [refresh, setRefresh] = useState(0);
   const [cabin, setCabin] = useState("");
   const [selected, setSelected] = useState(emptySelection);
-  const [guests, setGuests] = useState("2");
+  const [guests, setGuests] = useState("");
   const [review, setReview] = useState<BookingReview | null>(null);
   const [inquiry, setInquiry] = useState<Inquiry | null>(null);
   const [contact, setContact] = useState<BookingContact>(blankContact);
@@ -170,10 +248,12 @@ export default function ReservaStickyCard({ fixedCabin }: ReservaStickyCardProps
   const rangeReady = Boolean(availableCabin && from >= today && canStay(availableCabin, coverage, selected));
   const minGuests = catalogCabin?.minimum_guests ?? 1;
   const maxGuests = catalogCabin?.capacity ?? minGuests;
+  const validGuests = Boolean(guests) && Number(guests) >= minGuests && Number(guests) <= maxGuests;
+  const contactComplete = Object.keys(bookingContactErrors(contact)).length === 0;
 
   useEffect(() => {
     if (!catalogCabin || review || inquiry) return;
-    setGuests((current) => String(Math.max(minGuests, Math.min(maxGuests, Number(current) || minGuests))));
+    setGuests((current) => current ? String(Math.max(minGuests, Math.min(maxGuests, Number(current)))) : "");
   }, [catalogCabin, minGuests, maxGuests, review, inquiry]);
 
   useEffect(() => {
@@ -318,9 +398,7 @@ export default function ReservaStickyCard({ fixedCabin }: ReservaStickyCardProps
           rejectChangedStay();
           return;
         }
-        const { check_in_date, check_out_date, num_guests } = inquiry.stay;
-        const name = cleaned.name;
-        const link = whatsappLink(fresh.number ?? inquiry.number, `Hola, soy ${name}. Quisiera consultar disponibilidad y tarifas de ${inquiry.cabinName}, del ${dateLabel(check_in_date)} al ${dateLabel(check_out_date)}, para ${num_guests} huéspedes.`);
+        const link = whatsappLink(fresh.number ?? inquiry.number, stayWhatsappMessage(inquiry.stay, inquiry.cabinName, cleaned.name, true));
         if (link) window.location.assign(link);
         else setError("El WhatsApp del alojamiento no está disponible. Consultá por otro medio.");
         return;
@@ -396,7 +474,7 @@ export default function ReservaStickyCard({ fixedCabin }: ReservaStickyCardProps
     }
   }
 
-  if (result) return <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:p-6"><Receipt value={result} onNew={() => {
+  if (result) return <section className={card}><Receipt value={result} onNew={() => {
     storeSession(storageKey, null);
     setSelected(emptySelection);
     setMonth(monthStart(today));
@@ -405,32 +483,31 @@ export default function ReservaStickyCard({ fixedCabin }: ReservaStickyCardProps
   }} /></section>;
 
   return (
-    <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:p-6" aria-labelledby={`${id}-title`}>
-      <div className="space-y-2">
-        <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-orange-900"><CalendarDays className="size-4" aria-hidden /> Estadías</p>
-        <h2 id={`${id}-title`} className="text-xl font-bold tracking-tight text-slate-900">Consultá fechas y precio</h2>
-        <p className="text-sm leading-relaxed text-slate-600">{fixedCabin ? "Elegí las noches de tu estadía." : "Elegí la cabaña y las noches de tu estadía."} Si hay disponibilidad, podés enviar una solicitud al alojamiento.</p>
-      </div>
+    <section data-cabin-consultation className={card} aria-labelledby={`${id}-title`}>
+      <h2 id={`${id}-title`} className="text-lg font-bold text-slate-900">Disponibilidad y tarifas</h2>
+      {!review && !inquiry ? <ul className="mb-8 space-y-3 text-sm font-semibold text-slate-700">
+        {["Confirmación por WhatsApp", "Atención 24/7"].map((label) => <li key={label} className="flex items-center gap-2.5">
+          <span aria-hidden className="flex size-5 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-700"><Check className="size-3.5" strokeWidth={3} /></span>
+          {label}
+        </li>)}
+      </ul> : null}
       {review || inquiry || (configured && catalog?.length && (!fixedCabin || catalogCabin)) ? <>
           {!review && !inquiry ? <form className="space-y-4" onSubmit={checkStay}>
-            {fixedCabin ? <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-              <p className="text-xs font-semibold text-slate-600">Cabaña</p>
-              <p className="text-sm font-bold text-slate-900">{fixedCabin.name} <span className="font-normal text-slate-600">· hasta {catalogCabin?.capacity} huéspedes</span></p>
-            </div> : <div className="space-y-1">
+            {!fixedCabin ? <div className="space-y-1">
               <label htmlFor={`${id}-cabin`} className="text-sm font-semibold text-slate-800">Cabaña</label>
               <select id={`${id}-cabin`} className={field} required value={catalogCabin ? cabin : ""} disabled={busy != null} onChange={(event) => {
                 clearReview();
                 setCabin(event.target.value);
                 setSelected(emptySelection);
                 setMonth(monthStart(today));
-                setGuests("2");
+                setGuests("");
                 refreshCalendar();
               }}>
                 <option value="">Elegí una cabaña</option>
                 {catalog?.map((entry) => <option key={entry.id} value={entry.id}>{entry.name} · hasta {entry.capacity}</option>)}
               </select>
-            </div>}
-            {catalogCabin ? <BookingCalendar today={today} month={visibleMonth} months={months} onMonthsChange={setMonths} onMonthChange={navigateCalendar}
+            </div> : null}
+            {catalogCabin ? <StayDateFields today={today} month={visibleMonth} months={months} onMonthsChange={setMonths} onMonthChange={navigateCalendar}
               selected={selected} onSelect={(value) => { setSelected(value); setError(""); }}
               available={availableCabin ? { cabin: availableCabin, coverage } : null} loading={!availability} disabled={busy != null} />
               : <p className="text-sm text-slate-600">Elegí una cabaña para ver sus fechas.</p>}
@@ -439,14 +516,20 @@ export default function ReservaStickyCard({ fixedCabin }: ReservaStickyCardProps
               {availability.error.status !== 404 && availability.error.status !== 403 ? <button className={secondaryLink} type="button" onClick={refreshCalendar}>Reintentar consulta</button> : null}
             </div> : null}
             <div className="space-y-1">
-              <label htmlFor={`${id}-guests`} className="text-sm font-semibold text-slate-800">Huéspedes</label>
-              <select id={`${id}-guests`} className={field} required value={guests} disabled={busy != null || !catalogCabin} onChange={(event) => { setGuests(event.target.value); setError(""); }}>
-                {Array.from({ length: maxGuests - minGuests + 1 }, (_, offset) => minGuests + offset).map((count) =>
-                  <option value={count} key={count}>{count} {count === 1 ? "huésped" : "huéspedes"}</option>)}
-              </select>
+              <label htmlFor={`${id}-guests`} className="text-sm font-semibold text-slate-700">Personas</label>
+              <div className="relative">
+                <UserRound className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-700" aria-hidden />
+                <select id={`${id}-guests`} className={`${field} appearance-none pr-9 pl-9`} required value={guests} disabled={busy != null || !catalogCabin} onChange={(event) => { setGuests(event.target.value); setError(""); }}>
+                  <option value="" disabled>Seleccionar</option>
+                  {Array.from({ length: maxGuests - minGuests + 1 }, (_, offset) => minGuests + offset).map((count) =>
+                    <option value={count} key={count}>{count} {count === 1 ? "persona" : "personas"}</option>)}
+                </select>
+                <ChevronDown className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-slate-700" aria-hidden />
+              </div>
             </div>
             {error ? <FormNotice>{error}</FormNotice> : null}
-            <button className={cta} type="submit" disabled={busy != null || !rangeReady}>{busy === "quote" ? <><LoaderCircle className="size-4 animate-spin" aria-hidden />Consultando…</> : <>Consultar disponibilidad <ArrowRight className="size-4" aria-hidden /></>}</button>
+            <p className="text-xs leading-relaxed text-slate-600">Las fechas elegidas se agregan al mensaje. La disponibilidad se confirma por WhatsApp.</p>
+            <button className={cta} type="submit" disabled={busy != null || !rangeReady || !validGuests}>{busy === "quote" ? <><LoaderCircle className="size-4 animate-spin" aria-hidden />Consultando…</> : <>Continuar <ArrowRight className="size-4" aria-hidden /></>}</button>
           </form> : <form className="space-y-4" onSubmit={submit}>
             <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
               <div className="flex flex-wrap justify-between gap-2">
@@ -456,11 +539,6 @@ export default function ReservaStickyCard({ fixedCabin }: ReservaStickyCardProps
               {review ? <>
               <p className="text-xs text-slate-600">{dateLabel(review.stay.check_in_date)} – {dateLabel(review.stay.check_out_date)} · {review.quote.nights} {review.quote.nights === 1 ? "noche" : "noches"} · {review.stay.num_guests} huéspedes</p>
               <p className="text-xs text-slate-600">Entrada {review.quote.check_in_time} · Salida {review.quote.check_out_time}</p>
-              <dl className="grid grid-cols-2 gap-2 border-t border-slate-200 pt-3 text-sm">
-                <div><dt className="text-xs text-slate-600">Total</dt><dd className="font-bold tabular-nums text-slate-900">{money.format(review.quote.total)}</dd></div>
-                <div><dt className="text-xs text-slate-600">Seña requerida</dt><dd className="font-bold tabular-nums text-slate-900">{money.format(review.quote.deposit)}</dd></div>
-              </dl>
-              <p className="text-xs text-slate-600">La solicitud no retiene fechas. El alojamiento confirma por WhatsApp.</p>
               </> : inquiry ? <>
                 <p className="text-xs text-slate-600">{dateLabel(inquiry.stay.check_in_date)} – {dateLabel(inquiry.stay.check_out_date)} · {inquiry.stay.num_guests} huéspedes</p>
                 <p className="text-sm text-slate-700">La tarifa no está publicada para esas fechas y cantidad de huéspedes. Consultala con el alojamiento.</p>
@@ -480,15 +558,24 @@ export default function ReservaStickyCard({ fixedCabin }: ReservaStickyCardProps
                   onChange={(event) => {
                     setContact((previous) => ({ ...previous, [input.name]: event.target.value }));
                     setContactErrors((previous) => ({ ...previous, [input.name]: undefined }));
+                  }}
+                  onBlur={() => {
+                    if (contact[input.name]?.trim()) {
+                      const message = bookingContactErrors(contact)[input.name];
+                      setContactErrors((previous) => ({ ...previous, [input.name]: message }));
+                    }
                   }} />
                 {contactErrors[input.name] ? <p id={`${id}-error-${input.name}`} className="text-xs text-orange-950">{contactErrors[input.name]}</p> : null}
               </div>)}
             </div>
+            {review && contactComplete ? <dl className="grid grid-cols-2 gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm" aria-live="polite">
+              <div><dt className="text-xs font-medium text-slate-600">Total de la estadía</dt><dd className="mt-1 font-bold tabular-nums text-slate-900">{money.format(review.quote.total)}</dd></div>
+              <div><dt className="text-xs font-medium text-slate-600">Seña</dt><dd className="mt-1 font-bold tabular-nums text-slate-900">{money.format(review.quote.deposit)}</dd></div>
+            </dl> : null}
             {error ? <FormNotice>{error}</FormNotice> : null}
             <p className="text-xs text-slate-600">{inquiry ? "La consulta no confirma ni retiene fechas." : "Usaremos tus datos para gestionar esta solicitud. Enviar no confirma la reserva ni realiza un pago."}</p>
-            <button className={cta} type="submit" disabled={busy != null}>{busy === "request" ? <><LoaderCircle className="size-4 animate-spin" aria-hidden />{inquiry ? "Verificando fechas…" : "Guardando solicitud…"}</> : unresolved || recovering ? "Reintentar la misma solicitud" : <><WhatsAppIcon className="size-5" />{inquiry ? "Consultar por WhatsApp" : "Continuar a WhatsApp"}</>}</button>
+            <button className={cta} type="submit" disabled={busy != null || (!contactComplete && !unresolved)}>{busy === "request" ? <><LoaderCircle className="size-4 animate-spin" aria-hidden />{inquiry ? "Verificando fechas…" : "Guardando solicitud…"}</> : unresolved || recovering ? "Reintentar la misma solicitud" : <><WhatsAppIcon className="size-5" />{inquiry ? "Consultar por WhatsApp" : "Confirmar reserva"}</>}</button>
           </form>}
-          <ContactLink />
         </> : !configured ? <><p className="text-sm text-slate-700">La solicitud en línea no está disponible{fixedCabin ? " para esta cabaña" : ""}.</p><ContactLink /></>
           : availability?.state === "error" ? <div className="space-y-3">
             <FormNotice>{availability.error.message}</FormNotice>
@@ -496,6 +583,7 @@ export default function ReservaStickyCard({ fixedCabin }: ReservaStickyCardProps
             <div><ContactLink /></div>
           </div> : catalog ? <><p className="text-sm text-slate-700">{fixedCabin ? "La solicitud en línea no está disponible para esta cabaña." : "No hay cabañas habilitadas para solicitudes en línea."}</p><ContactLink /></>
           : <p role="status" className="flex items-center gap-2 py-3 text-sm text-slate-600"><LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden />Cargando cabañas…</p>}
+      <p className="text-center text-xs font-medium italic text-slate-600">Respuesta rápida. Hablás directo con los dueños, sin comisiones.</p>
     </section>
   );
 }
