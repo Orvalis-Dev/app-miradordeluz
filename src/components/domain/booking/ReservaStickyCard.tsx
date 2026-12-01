@@ -245,6 +245,7 @@ export default function ReservaStickyCard({ fixedCabin }: ReservaStickyCardProps
   const availability = loaded?.key === requestKey ? loaded : null;
   const availableCabin = availability?.state === "ready" ? availability.data.cabins.find((entry) => entry.id === chosenId) : null;
   const catalogCabin = catalog?.find((entry) => entry.id === chosenId);
+  const stayFieldsDisabled = busy != null || !availableCabin;
   const rangeReady = Boolean(availableCabin && from >= today && canStay(availableCabin, coverage, selected));
   const minGuests = catalogCabin?.minimum_guests ?? 1;
   const maxGuests = catalogCabin?.capacity ?? minGuests;
@@ -491,11 +492,11 @@ export default function ReservaStickyCard({ fixedCabin }: ReservaStickyCardProps
           {label}
         </li>)}
       </ul> : null}
-      {review || inquiry || (configured && catalog?.length && (!fixedCabin || catalogCabin)) ? <>
-          {!review && !inquiry ? <form className="space-y-4" onSubmit={checkStay}>
+      {review || inquiry || configured ? <>
+          {!review && !inquiry ? <form className="space-y-4" onSubmit={checkStay} aria-busy={!availability}>
             {!fixedCabin ? <div className="space-y-1">
               <label htmlFor={`${id}-cabin`} className="text-sm font-semibold text-slate-800">Cabaña</label>
-              <select id={`${id}-cabin`} className={field} required value={catalogCabin ? cabin : ""} disabled={busy != null} onChange={(event) => {
+              <select id={`${id}-cabin`} className={field} required value={catalogCabin ? cabin : ""} disabled={busy != null || !catalog?.length} onChange={(event) => {
                 clearReview();
                 setCabin(event.target.value);
                 setSelected(emptySelection);
@@ -507,26 +508,31 @@ export default function ReservaStickyCard({ fixedCabin }: ReservaStickyCardProps
                 {catalog?.map((entry) => <option key={entry.id} value={entry.id}>{entry.name} · hasta {entry.capacity}</option>)}
               </select>
             </div> : null}
-            {catalogCabin ? <StayDateFields today={today} month={visibleMonth} months={months} onMonthsChange={setMonths} onMonthChange={navigateCalendar}
+            <StayDateFields today={today} month={visibleMonth} months={months} onMonthsChange={setMonths} onMonthChange={navigateCalendar}
               selected={selected} onSelect={(value) => { setSelected(value); setError(""); }}
-              available={availableCabin ? { cabin: availableCabin, coverage } : null} loading={!availability} disabled={busy != null} />
-              : <p className="text-sm text-slate-600">Elegí una cabaña para ver sus fechas.</p>}
-            {availability?.state === "error" ? <div className="space-y-2">
-              <FormNotice>{availability.error.message}</FormNotice>
-              {availability.error.status !== 404 && availability.error.status !== 403 ? <button className={secondaryLink} type="button" onClick={refreshCalendar}>Reintentar consulta</button> : null}
-            </div> : null}
+              available={availableCabin ? { cabin: availableCabin, coverage } : null} loading={!availability} disabled={stayFieldsDisabled} />
             <div className="space-y-1">
               <label htmlFor={`${id}-guests`} className="text-sm font-semibold text-slate-700">Personas</label>
               <div className="relative">
                 <UserRound className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-700" aria-hidden />
-                <select id={`${id}-guests`} className={`${field} appearance-none pr-9 pl-9`} required value={guests} disabled={busy != null || !catalogCabin} onChange={(event) => { setGuests(event.target.value); setError(""); }}>
+                <select id={`${id}-guests`} className={`${field} appearance-none pr-9 pl-9`} required value={guests} disabled={stayFieldsDisabled} onChange={(event) => { setGuests(event.target.value); setError(""); }}>
                   <option value="" disabled>Seleccionar</option>
-                  {Array.from({ length: maxGuests - minGuests + 1 }, (_, offset) => minGuests + offset).map((count) =>
+                  {catalogCabin && Array.from({ length: maxGuests - minGuests + 1 }, (_, offset) => minGuests + offset).map((count) =>
                     <option value={count} key={count}>{count} {count === 1 ? "persona" : "personas"}</option>)}
                 </select>
                 <ChevronDown className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-slate-700" aria-hidden />
               </div>
             </div>
+            {availability?.state === "error" ? <div className="space-y-2">
+              <FormNotice>{availability.error.message}</FormNotice>
+              <div className="flex flex-wrap gap-3">
+                {availability.error.status !== 404 && availability.error.status !== 403 ? <button className={secondaryLink} type="button" onClick={refreshCalendar}>Reintentar consulta</button> : null}
+                <ContactLink />
+              </div>
+            </div> : availability?.state === "ready" && (!catalog?.length || (fixedCabin && !availableCabin)) ? <div className="space-y-2">
+              <FormNotice>{fixedCabin ? "La solicitud en línea no está disponible para esta cabaña." : "No hay cabañas habilitadas para solicitudes en línea."}</FormNotice>
+              <ContactLink />
+            </div> : null}
             {error ? <FormNotice>{error}</FormNotice> : null}
             <p className="text-xs leading-relaxed text-slate-600">Las fechas elegidas se agregan al mensaje. La disponibilidad se confirma por WhatsApp.</p>
             <button className={cta} type="submit" disabled={busy != null || !rangeReady || !validGuests}>{busy === "quote" ? <><LoaderCircle className="size-4 animate-spin" aria-hidden />Consultando…</> : <>Continuar <ArrowRight className="size-4" aria-hidden /></>}</button>
@@ -576,13 +582,8 @@ export default function ReservaStickyCard({ fixedCabin }: ReservaStickyCardProps
             <p className="text-xs text-slate-600">{inquiry ? "La consulta no confirma ni retiene fechas." : "Usaremos tus datos para gestionar esta solicitud. Enviar no confirma la reserva ni realiza un pago."}</p>
             <button className={cta} type="submit" disabled={busy != null || (!contactComplete && !unresolved)}>{busy === "request" ? <><LoaderCircle className="size-4 animate-spin" aria-hidden />{inquiry ? "Verificando fechas…" : "Guardando solicitud…"}</> : unresolved || recovering ? "Reintentar la misma solicitud" : <><WhatsAppIcon className="size-5" />{inquiry ? "Consultar por WhatsApp" : "Confirmar reserva"}</>}</button>
           </form>}
-        </> : !configured ? <><p className="text-sm text-slate-700">La solicitud en línea no está disponible{fixedCabin ? " para esta cabaña" : ""}.</p><ContactLink /></>
-          : availability?.state === "error" ? <div className="space-y-3">
-            <FormNotice>{availability.error.message}</FormNotice>
-            {availability.error.status !== 404 && availability.error.status !== 403 ? <button className={secondaryLink} type="button" onClick={refreshCalendar}>Reintentar consulta</button> : null}
-            <div><ContactLink /></div>
-          </div> : catalog ? <><p className="text-sm text-slate-700">{fixedCabin ? "La solicitud en línea no está disponible para esta cabaña." : "No hay cabañas habilitadas para solicitudes en línea."}</p><ContactLink /></>
-          : <p role="status" className="flex items-center gap-2 py-3 text-sm text-slate-600"><LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden />Cargando cabañas…</p>}
+          {!review && !inquiry ? <span role="status" className="sr-only">{!availability ? "Consultando disponibilidad…" : ""}</span> : null}
+        </> : <><p className="text-sm text-slate-700">La solicitud en línea no está disponible{fixedCabin ? " para esta cabaña" : ""}.</p><ContactLink /></>}
       <p className="text-center text-xs font-medium italic text-slate-600">Respuesta rápida. Hablás directo con los dueños, sin comisiones.</p>
     </section>
   );
