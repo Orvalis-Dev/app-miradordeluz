@@ -61,6 +61,7 @@ export interface BookingReceipt {
   check_out_time: string;
   transfer_instructions: string | null;
   whatsapp_number: string | null;
+  management_url?: string | null;
 }
 
 export interface SavedBookingReceipt {
@@ -209,9 +210,37 @@ export function whatsappLink(destination: string | null | undefined, text: strin
   return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
 }
 
-export function receiptWhatsappLink(receipt: BookingReceipt, name?: string) {
-  const intro = name ? `Hola, soy ${name}. ` : "Hola. ";
-  return whatsappLink(receipt.whatsapp_number, `${intro}Quisiera continuar con mi solicitud ${receipt.reference}.`);
+export function receiptWhatsappLink(value: SavedBookingReceipt, name?: string) {
+  const { receipt, stay, cabinName } = value;
+  const guestName = name?.trim().replace(/\s+/g, " ");
+  const intro = guestName ? `Hola, soy ${guestName}.` : "Hola.";
+  const people = `${stay.num_guests} ${stay.num_guests === 1 ? "persona" : "personas"}`;
+  const date = (iso: string) => new Date(`${iso}T12:00:00Z`);
+  const monthDay = new Intl.DateTimeFormat("es-AR", { timeZone: "UTC", day: "numeric", month: "long" });
+  const full = new Intl.DateTimeFormat("es-AR", { timeZone: "UTC", dateStyle: "long" });
+  const entry = (stay.check_in_date.slice(0, 4) === stay.check_out_date.slice(0, 4) ? monthDay : full).format(date(stay.check_in_date));
+  const exit = full.format(date(stay.check_out_date));
+  const destination = managementLink(receipt);
+  const text = [
+    `${intro} Quisiera confirmar una reserva en ${cabinName} para ${people}, con entrada el ${entry} y salida el ${exit}.`,
+    "¿Me confirman si está disponible y cómo seguimos?",
+    "",
+    destination ? `Para el alojamiento: abrir la solicitud en el PMS\n${destination}` : `Referencia para el alojamiento: ${receipt.reference}`,
+  ].join("\n");
+  return whatsappLink(receipt.whatsapp_number, text);
+}
+
+function managementLink(receipt: BookingReceipt): string | null {
+  if (!receipt.management_url) return null;
+  try {
+    const url = new URL(receipt.management_url);
+    const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    if ((url.protocol !== "https:" && !(url.protocol === "http:" && local)) || url.username || url.password ||
+      url.pathname !== "/solicitudes-web" || url.hash || url.search !== `?referencia=${receipt.reference}`) return null;
+    return url.href;
+  } catch {
+    return null;
+  }
 }
 
 export function isSavedReceipt(value: unknown): value is SavedBookingReceipt {
@@ -225,7 +254,7 @@ export function isSavedReceipt(value: unknown): value is SavedBookingReceipt {
     (receipt.transfer_instructions === null || typeof receipt.transfer_instructions === "string") &&
     (receipt.whatsapp_number === null || typeof receipt.whatsapp_number === "string") &&
     stay && Number.isSafeInteger(stay.cabin_id) && Number.isSafeInteger(stay.num_guests) &&
-    /^\d{4}-\d{2}-\d{2}$/.test(stay.check_in_date) && /^\d{4}-\d{2}-\d{2}$/.test(stay.check_out_date),
+    isBookingDate(stay.check_in_date) && isBookingDate(stay.check_out_date) && stay.check_in_date < stay.check_out_date,
   );
 }
 

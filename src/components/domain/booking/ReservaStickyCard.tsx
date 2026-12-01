@@ -89,7 +89,7 @@ function Receipt({ value, onNew }: { value: SavedBookingReceipt; onNew: () => vo
   const { receipt, stay, cabinName } = value;
   const [copyMessage, setCopyMessage] = useState("");
   const ref = useRef<HTMLInputElement>(null);
-  const whatsapp = receiptWhatsappLink(receipt);
+  const whatsapp = receiptWhatsappLink(value);
 
   async function copy() {
     try {
@@ -350,7 +350,7 @@ export default function ReservaStickyCard({ fixedCabin }: ReservaStickyCardProps
       setContact(blankContact);
       setUnresolved(false);
       attempt.current = null;
-      const link = receiptWhatsappLink(receipt, cleaned.name);
+      const link = receiptWhatsappLink(saved, cleaned.name);
       if (link) window.location.assign(link);
     } catch (failure) {
       const apiError = requestError(failure);

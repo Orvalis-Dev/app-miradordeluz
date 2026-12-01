@@ -49,18 +49,33 @@ describe("booking público", () => {
     });
   });
 
-  test("preserva la constancia y abre WhatsApp con el nombre y referencia, sin teléfono ni DNI", () => {
+  test("abre WhatsApp con una solicitud legible y separa el link del alojamiento", () => {
     expect(isSavedReceipt({ receipt, stay, cabinName: "Cabaña 1" })).toBe(true);
     expect(isSavedReceipt({ receipt: { ...receipt, pending_until: null }, stay, cabinName: "Cabaña 1" })).toBe(true);
     expect(isSavedReceipt({ receipt: { ...receipt, pending_until: "no válido" }, stay, cabinName: "Cabaña 1" })).toBe(false);
-    const link = new URL(receiptWhatsappLink(receipt, payload.client.name)!);
+    const pms = `https://dev.example.test/solicitudes-web?referencia=${receipt.reference}`;
+    const saved = { receipt: { ...receipt, management_url: pms }, stay, cabinName: "Cabaña 1" };
+    const link = new URL(receiptWhatsappLink(saved, payload.client.name)!);
     expect(link.origin).toBe("https://wa.me");
     expect(link.pathname).toBe("/12025550123");
-    expect(link.searchParams.get("text")).toContain(receipt.reference);
-    expect(link.searchParams.get("text")).toContain(payload.client.name);
-    expect(link.searchParams.get("text")).not.toContain(payload.client.phone);
-    expect(link.searchParams.get("text")).not.toContain(payload.client.dni!);
-    expect(receiptWhatsappLink({ ...receipt, whatsapp_number: "javascript:alert(1)" })).toBeNull();
+    const message = link.searchParams.get("text")!;
+    expect(message.split("\n")[0]).toBe("Hola, soy Huésped de prueba. Quisiera confirmar una reserva en Cabaña 1 para 2 personas, con entrada el 18 de noviembre y salida el 20 de noviembre de 2026.");
+    expect(message).toEndWith(`Para el alojamiento: abrir la solicitud en el PMS\n${pms}`);
+    expect(message).not.toContain(payload.client.phone);
+    expect(message).not.toContain(payload.client.dni!);
+    expect(receiptWhatsappLink({ ...saved, receipt: { ...receipt, whatsapp_number: "javascript:alert(1)" } })).toBeNull();
+  });
+
+  test("usa una referencia de respaldo si el enlace no corresponde, y mantiene fechas claras entre años", () => {
+    const saved = {
+      receipt: { ...receipt, management_url: `https://dev.example.test/solicitudes-web?referencia=${receipt.reference}&token=bad` },
+      stay: { ...stay, check_in_date: "2026-12-31", check_out_date: "2027-01-02", num_guests: 1 },
+      cabinName: "Cabaña 1",
+    };
+    const message = new URL(receiptWhatsappLink(saved)!).searchParams.get("text")!;
+    expect(message).toContain("para 1 persona, con entrada el 31 de diciembre de 2026 y salida el 2 de enero de 2027");
+    expect(message).toEndWith(`Referencia para el alojamiento: ${receipt.reference}`);
+    expect(message).not.toContain("https://");
   });
 
   test("envía parámetros por rangos, cotiza en backend y reutiliza cuerpo y clave en reintentos", async () => {
