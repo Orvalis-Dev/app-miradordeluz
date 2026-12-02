@@ -1,11 +1,13 @@
-import { isBookingDate, overlapsNights } from "./booking-calendar";
+import { isBookingDate, overlapsNights, type BookingDateRange } from "./booking-calendar";
 
 export interface BookingCabin {
   id: number;
   name: string;
   capacity: number;
   minimum_guests?: number;
-  blocked_ranges: Array<{ from: string; to: string }>;
+  blocked_ranges: BookingDateRange[];
+  /** Omitted for normal booking, null if the external calendar could not be verified. */
+  verified_range?: BookingDateRange | null;
 }
 
 export interface BookingAvailability {
@@ -178,10 +180,19 @@ function decodeAvailability(value: unknown): BookingAvailability {
         if (!isBookingDate(from) || !isBookingDate(to) || from >= to) return [];
         ranges.push({ from, to });
       }
+      const verified = Object.prototype.hasOwnProperty.call(entry, "verified_range")
+        ? { verified_range: decodeVerifiedRange((entry as Record<string, unknown>).verified_range) }
+        : {};
       ids.add(id);
-      return [{ id, name, capacity, minimum_guests, blocked_ranges: ranges }];
+      return [{ id, name, capacity, minimum_guests, blocked_ranges: ranges, ...verified }];
     }),
   };
+}
+
+function decodeVerifiedRange(value: unknown): BookingDateRange | null {
+  if (!value || typeof value !== "object") return null;
+  const { from, to } = value as Record<string, unknown>;
+  return isBookingDate(from) && isBookingDate(to) && from < to ? { from, to } : null;
 }
 
 export function overlapsStay(cabin: BookingCabin, stay: Pick<BookingStay, "check_in_date" | "check_out_date">) {

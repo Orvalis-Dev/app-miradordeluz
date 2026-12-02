@@ -73,6 +73,8 @@
 .cabin-calendar__days button[data-visual="occupied"]:hover { background: #fce8e6; }
 .cabin-calendar__days button[data-visual="exit-only"], .cabin-calendar__days button[data-visual="exit-only"]:hover, .cabin-calendar__swatch[data-visual="exit-only"] { background: #fce8e6; color: #802c28; box-shadow: inset 0 0 0 1px #315988; }
 .cabin-calendar__days button[data-visual="unreachable"]:hover { background: transparent; }
+.cabin-calendar__days button[data-visual="unknown"], .cabin-calendar__days button[data-visual="unknown"]:hover,
+.cabin-calendar__swatch[data-visual="unknown"] { background: #f1f5f9; color: #64748b; }
 .cabin-calendar__days button[data-between] { background: #e8eff7; color: #172c46; }
 .cabin-calendar__swatch[data-visual="selected"] { background: #172c46; border-color: #172c46; }
 .cabin-calendar__legend { display: flex; flex-wrap: wrap; gap: .25rem .6rem; margin-top: .5rem; font-size: .66rem; color: #475569; }

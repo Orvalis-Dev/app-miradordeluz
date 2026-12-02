@@ -451,6 +451,7 @@ export default function ReservaStickyCard({ fixedCabin }: ReservaStickyCardProps
     } catch (failure) {
       const apiError = requestError(failure);
       if (apiError.fields.pricing && chosen) setInquiry({ stay, number: chosen.number, cabinName: fixedCabin?.name ?? chosen.cabin.name });
+      else if (apiError.fields.availability) rejectChangedStay(apiError.message);
       else if (apiError.fields.cabin_id || apiError.status === 404) rejectChangedStay();
       else setError(apiError.message);
     } finally {
@@ -520,6 +521,8 @@ export default function ReservaStickyCard({ fixedCabin }: ReservaStickyCardProps
           restoredKey.current = key;
           setRecovering(true);
           setError("La solicitud ya se registró con otros datos. Ingresá exactamente el nombre y teléfono originales, o contactá al alojamiento.");
+        } else if (apiError.fields.availability) {
+          rejectChangedStay(apiError.message);
         } else if (apiError.fields.cabin_id) {
           rejectChangedStay();
         } else if (apiError.fields.price_token) {
@@ -607,6 +610,10 @@ export default function ReservaStickyCard({ fixedCabin }: ReservaStickyCardProps
               <ContactLink />
             </div> : null}
             {error ? <div className="mb-4"><FormNotice>{error}</FormNotice></div> : null}
+            {!error && availableCabin?.verified_range === null ? <div className="mb-4">
+              <FormNotice>No pudimos verificar la disponibilidad de esta cabaña. Volvé a intentar en unos minutos.</FormNotice>
+              <button type="button" className={secondaryLink} onClick={refreshCalendar}>Reintentar disponibilidad</button>
+            </div> : null}
             <button className={cta} type="submit" disabled={busy != null || !rangeReady || !validGuests}>{busy === "quote" ? <><LoaderCircle className="size-4 animate-spin" aria-hidden />Consultando…</> : <>Continuar <ArrowRight className="size-4" aria-hidden /></>}</button>
           </form> : <form className="space-y-4" onSubmit={submit}>
             <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">

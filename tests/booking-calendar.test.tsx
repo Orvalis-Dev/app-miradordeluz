@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
+import type { BookingCabin } from "../src/utils/public-booking";
 import BookingCalendar from "../src/components/domain/booking/BookingCalendar";
 import {
   bookingCabinId, bookingHorizon, calendarDayStatus, calendarMonthDays, calendarQuery,
@@ -10,7 +11,7 @@ const today = "2026-11-09";
 const coverage = { from: today, to: "2026-12-01" };
 const none = { from: "", to: "" };
 const entering = { from: "2026-11-16", to: "" };
-const cabin = { id: 101, name: "Nombre en PMS distinto a la ficha", capacity: 4, blocked_ranges: [
+const cabin: BookingCabin = { id: 101, name: "Nombre en PMS distinto a la ficha", capacity: 4, blocked_ranges: [
   { from: "2026-11-17", to: "2026-11-19" },
 ] };
 const available = { cabin, coverage };
@@ -55,6 +56,25 @@ describe("Calendario de estadías", () => {
     expect(status("2026-12-01")).toBe("outside");
     expect(status("2026-12-01", { from: "2026-11-30", to: "" })).toBe("exit");
     expect(selectableDay("unknown")).toBe(false);
+  });
+
+  test("distingue fechas consultadas de noches verificadas y permite salida en el límite", () => {
+    const limited = { ...cabin, verified_range: { from: "2026-11-15", to: "2026-11-23" } };
+    const limitedData = { cabin: limited, coverage };
+    expect(status("2026-11-14", none, limitedData)).toBe("unknown");
+    expect(status("2026-11-15", none, limitedData)).toBe("entry");
+    expect(status("2026-11-22", none, limitedData)).toBe("entry");
+    expect(status("2026-11-23", none, limitedData)).toBe("unknown");
+    expect(status("2026-11-23", { from: "2026-11-22", to: "" }, limitedData)).toBe("exit");
+    expect(status("2026-11-24", { from: "2026-11-22", to: "" }, limitedData)).toBe("unknown");
+    expect(canStay(limited, coverage, { from: "2026-11-22", to: "2026-11-23" })).toBe(true);
+    expect(canStay(limited, coverage, { from: "2026-11-22", to: "2026-11-24" })).toBe(false);
+    expect(canStay(limited, coverage, { from: "2026-11-14", to: "2026-11-15" })).toBe(false);
+
+    const staleData = { cabin: { ...cabin, verified_range: null }, coverage };
+    expect(status("2026-11-16", none, staleData)).toBe("unknown");
+    expect(status("2026-11-17", none, staleData)).toBe("occupied");
+    expect(canCheckIn(staleData.cabin, coverage, "2026-11-20")).toBe(false);
   });
 
   test("consulta meses explícitos y conserva cobertura de toda selección al navegar", () => {
@@ -106,5 +126,11 @@ describe("Calendario de estadías", () => {
     expect(cell(render(none, available, "exit"), "2026-11-18")).toContain('aria-disabled="true"');
     expect(cell(render(none, null), "2026-11-16")).toContain('aria-disabled="true"');
     expect(cell(render(none, null), "2026-11-16")).toContain("disponibilidad sin verificar");
+    const limited = render(none, { ...available, cabin: { ...cabin, verified_range: null } });
+    expect(limited).toContain("Sin verificar");
+    expect(cell(limited, "2026-11-16")).toContain('aria-disabled="true"');
+    expect(cell(limited, "2026-11-16")).toContain('data-visual="unknown"');
+    expect(cell(limited, "2026-11-17")).toContain('data-visual="occupied"');
+
   });
 });

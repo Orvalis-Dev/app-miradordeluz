@@ -81,14 +81,19 @@ export function overlapsNights(blocked: BookingDateRange[], stay: BookingDateRan
   return blocked.some((block) => stay.from < block.to && stay.to > block.from);
 }
 
+function coversNights(cabin: BookingCabin, queried: BookingDateRange, stay: BookingDateRange) {
+  const inside = ({ from, to }: BookingDateRange) => from <= stay.from && stay.to <= to;
+  const verified = cabin.verified_range;
+  return stay.from < stay.to && inside(queried) &&
+    (verified === undefined || (verified !== null && inside(verified)));
+}
+
 export function canCheckIn(cabin: BookingCabin, coverage: BookingDateRange, day: string) {
-  return coverage.from <= day && day < coverage.to &&
-    !overlapsNights(cabin.blocked_ranges, { from: day, to: addDays(day, 1) });
+  return canStay(cabin, coverage, { from: day, to: addDays(day, 1) });
 }
 
 export function canStay(cabin: BookingCabin, coverage: BookingDateRange, stay: BookingDateRange) {
-  return coverage.from <= stay.from && stay.from < stay.to && stay.to <= coverage.to &&
-    !overlapsNights(cabin.blocked_ranges, stay);
+  return coversNights(cabin, coverage, stay) && !overlapsNights(cabin.blocked_ranges, stay);
 }
 
 export function calendarDayStatus(
@@ -102,13 +107,16 @@ export function calendarDayStatus(
   if (day > horizon) return "outside";
   if (!available || day < available.coverage.from || day > available.coverage.to) return "unknown";
   const { cabin, coverage } = available;
-  const occupied = cabin.blocked_ranges.some(({ from, to }) => from <= day && day < to);
+  const occupied = day < coverage.to && cabin.blocked_ranges.some(({ from, to }) => from <= day && day < to);
   if (selected.from && !selected.to && day > selected.from) {
-    if (canStay(cabin, coverage, { from: selected.from, to: day })) return occupied ? "exit-only" : "exit";
+    const stay = { from: selected.from, to: day };
+    if (!coversNights(cabin, coverage, stay)) return occupied ? "occupied" : "unknown";
+    if (canStay(cabin, coverage, stay)) return occupied ? "exit-only" : "exit";
     return occupied ? "occupied" : "unreachable";
   }
   if (day === coverage.to) return "outside";
-  return occupied ? "occupied" : "entry";
+  if (occupied) return "occupied";
+  return canCheckIn(cabin, coverage, day) ? "entry" : "unknown";
 }
 
 export function selectableDay(status: DayStatus) {

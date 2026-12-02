@@ -85,6 +85,28 @@ describe("booking público", () => {
     expect(message).not.toContain("PMS");
   });
 
+  test("distingue rango verificado, no verificable y API sin política iCal", async () => {
+    const [base] = availability.cabins;
+    const verified = { from: "2026-11-15", to: "2026-11-19" };
+    const fetcher = (async () => Response.json({
+      success: true,
+      data: { ...availability, cabins: [
+        base,
+        { ...base, id: 32, verified_range: null },
+        { ...base, id: 33, verified_range: verified },
+        { ...base, id: 34, verified_range: { from: "2026-11-30", to: "2026-11-29" } },
+        { ...base, id: 35, verified_range: { from: "2026-11-31", to: "2026-12-01" } },
+      ] },
+    })) as typeof fetch;
+    const { cabins } = await createBookingClient("https://pms.example.test/booking", fetcher).availability();
+    expect(cabins).toHaveLength(5);
+    expect(cabins[0]).not.toHaveProperty("verified_range");
+    expect(cabins[1].verified_range).toBeNull();
+    expect(cabins[2].verified_range).toEqual(verified);
+    expect(cabins[3].verified_range).toBeNull();
+    expect(cabins[4].verified_range).toBeNull();
+  });
+
   test("envía parámetros por rangos, cotiza en backend y reutiliza cuerpo y clave en reintentos", async () => {
     const calls: { url: string; method?: string; headers: Headers; body?: BodyInit | null; credentials?: RequestCredentials }[] = [];
     const fetcher = (async (url: string, init?: RequestInit) => {

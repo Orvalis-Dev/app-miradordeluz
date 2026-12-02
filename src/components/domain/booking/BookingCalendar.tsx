@@ -109,12 +109,13 @@ export default function BookingCalendar({
       </div>
       <div className="cabin-calendar__legend" aria-label="Leyenda">
         {[["entry", "Disponible"], ["occupied", "Ocupada"], ["selected", "Elegida"],
-          ...(states.includes("exit-only") ? [["exit-only", "Solo salida"]] : [])].map(([visual, label]) => (
+          ...(states.includes("exit-only") ? [["exit-only", "Solo salida"]] : []),
+          ...(available?.cabin.verified_range !== undefined && states.includes("unknown") ? [["unknown", "Sin verificar"]] : [])].map(([visual, label]) => (
           <span key={visual}><span className="cabin-calendar__swatch" data-visual={visual} aria-hidden />{label}</span>
         ))}
       </div>
       <div className="cabin-calendar__notice" role="status">
-        {loading ? "Actualizando disponibilidad…" : !available ? "Disponibilidad sin verificar." : null}
+        {loading ? "Actualizando disponibilidad…" : !available || available.cabin.verified_range === null ? "Disponibilidad sin verificar." : null}
       </div>
       <div className="cabin-calendar__footer">
         <button type="button" onClick={onClear}>Limpiar fechas</button>
