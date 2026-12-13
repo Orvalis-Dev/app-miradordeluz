@@ -3,6 +3,8 @@ import Layout from "../../layouts/Layout.astro";
 import NavbarMiradorDeLuz from "@components/layout/Navbar";
 import FooterMiradorDeLuz from "@components/layout/Footer";
 import CabanaGalleryGrid from "@components/domain/gallery/CabanaGalleryGrid";
+import ReservaWhatsAppCard from "@components/domain/booking/ReservaWhatsAppCard";
+import { bookingEndpoint } from "@utils/public-booking";
 import ReservaStickyCard from "@components/domain/booking/ReservaStickyCard";
 import AmenitiesModal from "@components/common/AmenitiesModal";
 import { IconUsers, IconBed, IconBath } from "@components/common/Icons";
@@ -12,6 +14,7 @@ import {
   getServicios,
 } from "@constants/reservasConfig";
 import { cabanas } from "@constants/cabanas";
+import { bookingCabinId } from "@utils/booking-calendar";
 // Optimización de Logo
 import { getImage } from "astro:assets";
 import logoImage from "../../assets/logo-mirador-luz.webp";
@@ -85,6 +88,8 @@ const amenityTexts: Record<string, any> = {
 };
 
 const currentAmenities = amenityTexts[cabana.id] || amenityTexts['default'];
+const bookingEnabled = bookingEndpoint(import.meta.env.PUBLIC_API_URL, import.meta.env.PUBLIC_BOOKING_TENANT_SLUG);
+const unitId = bookingCabinId(import.meta.env.PUBLIC_BOOKING_CABIN_IDS, cabanaId);
 ---
 
 <Layout
@@ -240,13 +245,19 @@ const currentAmenities = amenityTexts[cabana.id] || amenityTexts['default'];
 
           <hr class="border-slate-200" />
 
-          <!-- Tarjeta de Reserva para Mobile (Arriba del Mapa) -->
-          <div class="lg:hidden">
-            <ReservaStickyCard cabanaId={cabana.id} cabanaName={cabana.nombre} isSticky={false} />
-          </div>
+        </div>
 
-          <!-- Ubicación -->
-          <section class="pb-8">
+        <!-- Un único formulario hidratado, debajo de los detalles en móvil. -->
+        <aside class="min-w-0 lg:col-start-3 lg:row-start-1 lg:row-span-2 lg:h-full">
+          {bookingEnabled && unitId ? (
+            <ReservaStickyCard client:load fixedCabin={{ id: unitId, name: cabana.nombre, pageId: cabana.id }} />
+          ) : (
+            <ReservaWhatsAppCard cabanaId={cabana.id} cabanaName={cabana.nombre} />
+          )}
+        </aside>
+
+        <!-- Ubicación -->
+        <section class="pb-8 lg:col-span-2">
             <h2
               class="text-2xl md:text-3xl font-montserrat font-bold text-slate-900 mb-6 tracking-tight"
             >
@@ -270,16 +281,7 @@ const currentAmenities = amenityTexts[cabana.id] || amenityTexts['default'];
                 title="Ubicación de Mirador de Luz en Google Maps"
               ></iframe>
             </div>
-          </section>
-        </div>
-
-        <!-- RIGHT COLUMN (Sticky Card - Desktop Only) -->
-        <aside class="hidden lg:block relative h-full">
-          <div class="lg:sticky lg:top-32 pb-12">
-            <ReservaStickyCard cabanaId={cabana.id} cabanaName={cabana.nombre} />
-          </div>
-        </aside>
-
+        </section>
       </div>
     </div>
   </main>

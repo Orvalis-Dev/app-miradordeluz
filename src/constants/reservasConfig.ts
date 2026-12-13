@@ -9,7 +9,7 @@ export type ReservaCabanaConfig = {
   id: ReservaCabanaId;
   nombre: string;
   capacidad: number;
-  precio_base: number;
+
   imageFolder: `cabana-${ReservaCabanaId}`;
 };
 
@@ -71,28 +71,28 @@ export const CABANAS_RESERVA: Record<ReservaCabanaId, ReservaCabanaConfig> = {
     id: "1",
     nombre: "Cabaña 1",
     capacidad: 4,
-    precio_base: 85000,
+
     imageFolder: "cabana-1",
   },
   "2": {
     id: "2",
     nombre: "Cabaña 2",
     capacidad: 6,
-    precio_base: 110000,
+
     imageFolder: "cabana-2",
   },
   "3": {
     id: "3",
     nombre: "Cabaña 3",
     capacidad: 4,
-    precio_base: 98000,
+
     imageFolder: "cabana-3",
   },
   "4": {
     id: "4",
     nombre: "Cabaña 4",
     capacidad: 6,
-    precio_base: 135000,
+
     imageFolder: "cabana-4",
   },
 };

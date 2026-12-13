@@ -60,3 +60,17 @@ El proyecto cuenta con scripts personalizados para el manejo de recursos:
 
 Para más detalles sobre la arquitectura, consulta:
 - [ESTRUCTURA.md](./ESTRUCTURA.md) - Organización de carpetas y detalles técnicos.
+
+## Solicitudes web del PMS
+
+Cada ficha `/reserva/N` fija el calendario y la solicitud a la unidad PMS vinculada a esa ficha. En `/reservas` sin parámetro se puede elegir una unidad habilitada. Configurá `PUBLIC_API_URL` (base pública HTTP en desarrollo; HTTPS en despliegue) y `PUBLIC_BOOKING_TENANT_SLUG` en el entorno de build. No agregues credenciales ni un token de cotización a variables públicas. Orvalis habilita el canal por establecimiento en el backend, con un WhatsApp e instrucciones de transferencia verificados. Sin habilitación, la landing ofrece el enlace de contacto habitual.
+
+Para habilitar las fichas individuales, agregá `PUBLIC_BOOKING_CABIN_IDS` al entorno de build: un objeto JSON de IDs de ficha web a IDs numéricos de unidad en el PMS. Por ejemplo, **sólo para QA**, `PUBLIC_BOOKING_CABIN_IDS='{"1":101,"2":102,"3":103,"4":104}'`. Verificá cada unidad en el establecimiento correcto antes de configurar un despliegue. No hay coincidencia automática por nombre ni por número de ficha. Si el mapa es inválido, falta la entrada de una ficha o la unidad no aparece habilitada, la ficha ofrece contacto y no permite elegir otra unidad.
+
+Si faltan la API o el establecimiento en el build, `/reservas` abre la ficha de la primera cabaña o la indicada en `?cabana=N`. Las fichas sin mapeo conservan el botón de consulta por WhatsApp.
+
+El calendario usa la fecha local del alojamiento y permite elegir noches verificadas por el PMS dentro del horizonte de 365 días. La fecha de salida puede coincidir con el inicio de una ocupación. El PMS revalida la disponibilidad al registrar la solicitud. La solicitud no retiene fechas, procesa pagos ni confirma la estadía.
+
+La constancia muestra la cabaña, las fechas, la cantidad de huéspedes, la seña estimada y el total. El alojamiento puede identificar la solicitud desde el enlace de WhatsApp. Si WhatsApp no abre, la solicitud sigue registrada. Cada ficha guarda la constancia y los intentos recuperables en la sesión de la pestaña, sin guardar los datos de contacto del huésped.
+
+Pruebas del adaptador y del calendario: `bun test`. Para QA usá una API y un establecimiento de prueba con datos de transferencia ficticios; no envíes mensajes de WhatsApp ni hagas transferencias reales.

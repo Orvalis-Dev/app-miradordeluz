@@ -32,6 +32,7 @@ function setup(window = {}) {
     window,
     click: (dataset) =>
       module.exports.trackWhatsAppClick({ target: new Element(dataset ? { dataset } : null) }),
+    inquiry: module.exports.trackWhatsAppInquiry,
     clickNonElement: () => module.exports.trackWhatsAppClick({ target: null }),
   };
 }
@@ -68,4 +69,16 @@ test("untagged clicks don't push conversion events", () => {
   click({ whatsappLocation: "" });
   clickNonElement();
   assert.equal(window.dataLayer, undefined);
+});
+
+test("booking redirects track the public cabin without passing booking data", () => {
+  const { window, inquiry } = setup();
+  inquiry("cabin_consultation", "4");
+  assert.equal(window.dataLayer.length, 1);
+  assert.deepEqual({ ...window.dataLayer[0] }, {
+    event: "whatsapp_click",
+    event_category: "conversion",
+    cta_location: "cabin_consultation",
+    cabana_id: "4",
+  });
 });
