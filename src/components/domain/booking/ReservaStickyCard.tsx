@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ComponentProps, type FormEvent } from "react";
-import { AlertCircle, ArrowRight, Calendar as CalendarIcon, Check, CheckCircle2, ChevronDown, Clipboard, LoaderCircle, UserRound } from "lucide-react";
+import { AlertCircle, ArrowRight, Calendar as CalendarIcon, Check, CheckCircle2, ChevronDown, LoaderCircle, UserRound } from "lucide-react";
 import { IconWhatsApp as WhatsAppIcon } from "@components/common/Icons";
 import {
   ApiError, bookingContactErrors, bookingEndpoint, bookingToday,
@@ -245,19 +245,7 @@ function ContactLink() {
 
 function Receipt({ value, onNew }: { value: SavedBookingReceipt; onNew: () => void }) {
   const { receipt, stay, cabinName } = value;
-  const [copyMessage, setCopyMessage] = useState("");
-  const ref = useRef<HTMLInputElement>(null);
   const whatsapp = receiptWhatsappLink(value);
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(receipt.reference);
-      setCopyMessage("Referencia copiada.");
-    } catch {
-      ref.current?.select();
-      setCopyMessage("Seleccionamos la referencia. Podés copiarla manualmente.");
-    }
-  }
 
   return (
     <div className="space-y-5">
@@ -266,14 +254,6 @@ function Receipt({ value, onNew }: { value: SavedBookingReceipt; onNew: () => vo
         <h2 className="text-xl font-bold tracking-tight text-slate-900">Tu estadía está pendiente de confirmación</h2>
         <p className="text-sm text-slate-600">{cabinName} · {dateLabel(stay.check_in_date)} a {dateLabel(stay.check_out_date)} · {stay.num_guests} huéspedes.</p>
       </div>
-      <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
-        <label className="text-xs font-semibold text-slate-700" htmlFor="booking-reference">Referencia de solicitud</label>
-        <div className="flex flex-wrap items-center gap-2">
-          <input ref={ref} id="booking-reference" className="min-w-0 flex-1 rounded border-0 bg-transparent p-0 font-mono text-sm font-bold text-slate-900" readOnly value={receipt.reference} />
-          <button type="button" onClick={copy} className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 text-xs font-semibold text-slate-800 hover:bg-slate-100"><Clipboard className="size-4" aria-hidden />Copiar</button>
-        </div>
-        <p role="status" className="text-xs text-slate-600">{copyMessage}</p>
-      </div>
       <dl className="grid grid-cols-2 gap-3 text-sm">
         <div><dt className="text-xs text-slate-600">Seña estimada</dt><dd className="font-bold tabular-nums text-slate-900">{money.format(receipt.deposit)}</dd></div>
         <div><dt className="text-xs text-slate-600">Total cotizado</dt><dd className="font-bold tabular-nums text-slate-900">{money.format(receipt.total)}</dd></div>
@@ -281,7 +261,7 @@ function Receipt({ value, onNew }: { value: SavedBookingReceipt; onNew: () => vo
       <p className="text-sm font-medium text-slate-700">La solicitud no retiene las fechas. Acordá los próximos pasos con el alojamiento por WhatsApp.</p>
       {whatsapp ? <>
         <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={cta}><WhatsAppIcon className="size-5" />Continuar por WhatsApp</a>
-        <p className="text-xs text-slate-600">Si WhatsApp no abre, tu solicitud sigue registrada. Guardá la referencia para comunicarte por otro medio.</p>
+        <p className="text-xs text-slate-600">Si WhatsApp no abre, tu solicitud sigue registrada.</p>
       </> : <ContactLink />}
       <button type="button" className={secondaryLink} onClick={onNew}>Hacer una nueva consulta</button>
     </div>
@@ -542,7 +522,7 @@ export default function ReservaStickyCard({ fixedCabin }: ReservaStickyCardProps
         setError(apiError.message);
       } else if (apiError.status === 0 || apiError.status >= 500 || apiError.status === 429 || apiError.status < 400 || unresolved) {
         setUnresolved(true);
-        setError(`${apiError.message} Reintentá desde este paso: usaremos la misma referencia de envío para no duplicar la solicitud.`);
+        setError(`${apiError.message} Reintentá desde este paso para no duplicar la solicitud.`);
       } else {
         attempt.current = null;
         if (apiError.status === 404 && !recovering) rejectChangedStay();
