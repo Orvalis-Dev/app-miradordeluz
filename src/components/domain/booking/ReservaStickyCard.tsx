@@ -510,7 +510,7 @@ export default function ReservaStickyCard({ fixedCabin }: ReservaStickyCardProps
           rejectChangedStay(apiError.message);
         } else if (apiError.fields.cabin_id) {
           rejectChangedStay();
-        } else if (apiError.fields.price_token) {
+        } else if (apiError.fields.price_token || apiError.fields.minimum_nights) {
           clearReview();
           setError(apiError.message);
           refreshCalendar();

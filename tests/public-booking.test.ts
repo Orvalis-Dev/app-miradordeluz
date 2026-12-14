@@ -147,6 +147,15 @@ describe("booking público", () => {
     expect(result.cabins[0].minimum_guests).toBe(2);
   });
 
+  test("conserva el aviso de estadía mínima al cotizar y enviar", async () => {
+    const message = "Para estas fechas la estadía mínima es de 3 noches.";
+    const fields = { minimum_nights: [message] };
+    const invalid = (async () => Response.json({ success: false, errors: fields }, { status: 422 })) as typeof fetch;
+    const client = createBookingClient("https://example.test", invalid);
+    await expect(client.quote(payload)).rejects.toMatchObject({ status: 422, message, fields });
+    await expect(client.request(payload, "test-key-123456789")).rejects.toMatchObject({ status: 422, message, fields });
+  });
+
   test("expone 422 como validación y trata 404 como canal deshabilitado", async () => {
     const invalid = (async () => Response.json({ success: false, errors: { price_token: ["Cambió el precio"] } }, { status: 422 })) as typeof fetch;
     await expect(createBookingClient("https://example.test", invalid).request(payload, "test-key-123456789")).rejects.toMatchObject({
