@@ -44,8 +44,8 @@ export default function BookingCalendar({
     mode === "exit" && !selected.from ? { from: addDays(day, -1), to: "" } : choice, available));
   const firstInMonth = month < minDay ? minDay : month;
   const selectedDay = mode === "exit" ? selected.to : selected.from;
-  const active = days.includes(focused) && focused >= minDay && focused <= maxDay ? focused
-    : days.includes(selectedDay) && selectedDay >= minDay && selectedDay <= maxDay ? selectedDay : firstInMonth;
+  const active = monthStart(focused) === month && focused >= minDay && focused <= maxDay ? focused
+    : monthStart(selectedDay) === month && selectedDay >= minDay && selectedDay <= maxDay ? selectedDay : firstInMonth;
 
   useEffect(() => {
     if (!moveFocus.current) return;
@@ -85,6 +85,7 @@ export default function BookingCalendar({
       <div className="cabin-calendar__days" role="grid" aria-labelledby={`${id}-month`} aria-busy={loading}>
         {Array.from({ length: 6 }, (_, row) => <div key={row} className="cabin-calendar__row" role="row">
           {days.slice(row * 7, row * 7 + 7).map((day, col) => {
+            if (monthStart(day) !== month) return <div key={day} role="gridcell" aria-disabled="true" />;
             const status = states[row * 7 + col];
             const inPeriod = day >= minDay && day <= maxDay;
             const canSelect = !disabled && inPeriod && selectableDay(status) && (mode === "entry" || status !== "entry");
@@ -94,7 +95,7 @@ export default function BookingCalendar({
             const selectedLabel = edge ? (day === selected.from ? ", entrada elegida" : ", salida elegida") : between ? ", en la estadía elegida" : "";
             return <div key={day} role="gridcell" aria-selected={edge || between}>
               <button type="button" data-calendar-day={day} data-visual={status}
-                data-adjacent={monthStart(day) !== month ? "" : undefined} data-between={between ? "" : undefined}
+                data-between={between ? "" : undefined}
                 aria-pressed={edge} aria-disabled={!canSelect} aria-current={day === today ? "date" : undefined}
                 aria-label={`${formatCalendarDay(day)}, ${detail}${selectedLabel}`}
                 tabIndex={day === active ? 0 : -1}

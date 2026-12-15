@@ -116,7 +116,9 @@ describe("Calendario de estadías", () => {
     expect(cell(initial, "2026-11-17")).toContain('data-visual="occupied"');
     expect(cell(initial, "2026-11-17")).toContain("noche ocupada");
     expect(initial).toContain('aria-label="Leyenda"');
-    expect(cell(initial, "2026-12-01")).toContain('data-adjacent=""');
+    expect(cell(initial, "2026-12-01")).toBeUndefined();
+    expect(cell(initial, "2026-10-31")).toBeUndefined();
+    expect(initial.match(/data-calendar-day=/g)).toHaveLength(30);
     expect(initial).not.toContain(cabin.name);
     expect(cell(render(entering, available), "2026-11-17")).toContain('aria-disabled="false"');
     expect(cell(render(entering, available), "2026-11-17")).toContain("solo salida");
